@@ -75,21 +75,21 @@
   --frame-line: rgba(255, 210, 155, 0.3);
   --frame-cool: rgba(102, 166, 178, 0.22);
   --frame-corners:
-    linear-gradient(var(--frame-line), var(--frame-line)) left top / 16px 1px
+    linear-gradient(90deg, var(--frame-line), transparent) left top / 16px 1px
       no-repeat,
-    linear-gradient(var(--frame-line), var(--frame-line)) left top / 1px 16px
+    linear-gradient(180deg, var(--frame-line), transparent) left top / 1px 16px
       no-repeat,
-    linear-gradient(var(--frame-cool), var(--frame-cool)) right top / 16px 1px
+    linear-gradient(270deg, var(--frame-line), transparent) right top / 16px 1px
       no-repeat,
-    linear-gradient(var(--frame-cool), var(--frame-cool)) right top / 1px 16px
+    linear-gradient(180deg, var(--frame-line), transparent) right top / 1px 16px
       no-repeat,
-    linear-gradient(var(--frame-line), var(--frame-line)) left bottom / 16px 1px
+    linear-gradient(90deg, var(--frame-line), transparent) left bottom / 16px 1px
       no-repeat,
-    linear-gradient(var(--frame-line), var(--frame-line)) left bottom / 1px 16px
+    linear-gradient(0deg, var(--frame-line), transparent) left bottom / 1px 16px
       no-repeat,
-    linear-gradient(var(--frame-cool), var(--frame-cool)) right bottom / 16px 1px
+    linear-gradient(270deg, var(--frame-line), transparent) right bottom / 16px 1px
       no-repeat,
-    linear-gradient(var(--frame-cool), var(--frame-cool)) right bottom / 1px 16px
+    linear-gradient(0deg, var(--frame-line), transparent) right bottom / 1px 16px
       no-repeat;
   --frame-perf: repeating-linear-gradient(
     90deg,
@@ -13215,7 +13215,7 @@ body[data-ui="base"]:not(.style-plugin-theme) #page-discover .page-head {
 
 body[data-ui="base"]:not(.style-plugin-theme) #page-local .page-head,
 body[data-ui="base"]:not(.style-plugin-theme) #page-liked .page-head {
-  border-radius: 14px 14px 0 0;
+  border-radius: 14px 14px 0 0; 
 }
 
 body[data-ui="base"]:not(.style-plugin-theme) #page-discover .page-head {
