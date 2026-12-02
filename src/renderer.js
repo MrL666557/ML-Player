@@ -69,6 +69,30 @@ import {
   attachSearchSuggest,
 } from "./netease-extra.js";
 
+// ===== 卡顿诊断探针（仅 console 输出，不影响任何业务逻辑）=====
+// 目的：区分「主线程 JS 阻塞」与「GPU 合成层延迟」。
+// 抓到 ≥50ms 长任务 → 是 JS 侧某段同步代码阻塞，需查调用栈；
+// 抓不到但仍感觉卡 → 指向背景 fluid-blob / filter 动画 / 主题 CSS 等合成层压力。
+if (typeof PerformanceObserver !== "undefined") {
+  try {
+    const _jankLo = new PerformanceObserver((list) => {
+      for (const _e of list.getEntries()) {
+        if (_e.duration >= 50) {
+          console.warn("[卡顿探针] 主线程阻塞 " + _e.duration.toFixed(0) + "ms", {
+            页面: location.hash || "(首页)",
+            播放中: document.body.classList.contains("playing"),
+            马赛克墙: document.body.classList.contains("mosaic-mode"),
+            歌词模式: document.body.classList.contains("lyric-mode"),
+            时刻: new Date().toLocaleTimeString(),
+          });
+        }
+      }
+    });
+    _jankLo.observe({ entryTypes: ["longtask"] });
+    console.log("[卡顿探针] 已启动：≥50ms 的主线程阻塞会打印在控制台");
+  } catch (_) {}
+}
+
 const listenStats = createListenStats({ storageKey: "mlbox:listen_stats" });
 
 // 全局下拉菜单换成自绘组件（原生弹层无法跟随主题）
@@ -3186,6 +3210,7 @@ function renderList() {
     if (layout === "poster") renderPosterWall();
     else if (layout === "film") renderFilmWall();
     else if (layout === "constellation") renderConstellationWall();
+    else if (layout === "shelf") renderShelfWall();
     else renderMosaicWall();
   } else {
     $list.style.display = "flex";
@@ -4491,6 +4516,13 @@ function syncWallPlayIcons() {
         }
       }
     });
+  document.querySelectorAll(".shelf-wall").forEach((wall) => {
+    const feature = wall._feature;
+    if (!feature) return;
+    feature.classList.toggle("is-playing", playing);
+    feature._playUse?.setAttribute("href", playing ? "#ico-pause" : "#ico-play");
+    for (const card of wall._activeCards || []) card.classList.toggle("is-playing", playing);
+  });
 }
 
 function cancelWallCenter(wall) {
@@ -5107,6 +5139,323 @@ function syncConstellationActive(wall, instant = false) {
 }
 
 
+function renderShelfWall(container = $list, songs = state.playlist, options = {}) {
+  if (mosaicPanel?.parentNode) mosaicPanel.parentNode.removeChild(mosaicPanel);
+  mosaicPanel = null;
+  mosaicExpandedTile = null;
+  mosaicParallaxLocked = false;
+  mosaicLoadQueue = [];
+  if (mosaicWordRafId) {
+    cancelAnimationFrame(mosaicWordRafId);
+    mosaicWordRafId = null;
+  }
+
+  ensureWallMascot();
+
+  const wall = document.createElement("div");
+  wall.className = "shelf-wall";
+  wall._play = options.play || ((i) => playSong(i));
+  wall._songs = songs;
+  wall._centeredKey = "";
+  wall._nodeByIndex = new Map();
+  wall._cardByKey = new Map();
+  wall._activeCards = [];
+  wall._keyToIndex = new Map();
+  for (let i = 0; i < songs.length; i++) {
+    const key = songKey(songs[i]);
+    if (!wall._keyToIndex.has(key)) wall._keyToIndex.set(key, i);
+  }
+
+  const head = document.createElement("div");
+  head.className = "shelf-head";
+  head.innerHTML = `<span>霆霓唱片架 · 私人曲库</span><span>${songs.length} 张 · 滚轮浏览</span>`;
+
+  const feature = document.createElement("button");
+  feature.type = "button";
+  feature.className = "shelf-feature";
+  feature.innerHTML = `
+    <span class="shelf-feature-cover"></span>
+    <span class="shelf-feature-copy">
+      <span class="shelf-feature-kicker">NOW PLAYING</span>
+      <strong class="shelf-feature-name"></strong>
+      <span class="shelf-feature-artist"></span>
+      <span class="shelf-feature-no"></span>
+    </span>
+    <span class="shelf-feature-play">${svgIcon("play")}</span>
+  `;
+  feature._cover = feature.querySelector(".shelf-feature-cover");
+  feature._kicker = feature.querySelector(".shelf-feature-kicker");
+  feature._name = feature.querySelector(".shelf-feature-name");
+  feature._artist = feature.querySelector(".shelf-feature-artist");
+  feature._no = feature.querySelector(".shelf-feature-no");
+  feature._playUse = feature.querySelector(".shelf-feature-play use");
+  feature.dataset.key = "";
+  feature.addEventListener("click", () => {
+    const current = state.playlist[state.index];
+    if (current) {
+      $play?.click();
+      return;
+    }
+    if (wall._songs[0]) wall._play(0);
+  });
+
+  const scroll = document.createElement("div");
+  scroll.className = "shelf-scroll";
+  const stage = document.createElement("div");
+  stage.className = "shelf-stage";
+  scroll.appendChild(stage);
+  wall._feature = feature;
+  wall._featureHub = head.lastElementChild;
+  wall._scroll = scroll;
+  wall.append(head, feature, scroll);
+  container.appendChild(wall);
+
+  const cardH = 92;
+  const rowGap = 14;
+  const rowH = cardH + rowGap;
+  const padX = 24;
+  const padTop = 88;
+  const padBottom = 100;
+  let cols = 1;
+  let cardW = 0;
+  let rows = 0;
+
+  const measure = () => {
+    const w = scroll.clientWidth;
+    cols = w >= 620 ? 2 : 1;
+    cardW = Math.max(180, Math.floor((w - padX * 2 - 16 * (cols - 1)) / cols));
+    rows = Math.ceil(songs.length / cols);
+    stage.style.height = `${Math.max(padTop + padBottom, padTop + rows * rowH - rowGap + padBottom)}px`;
+    wall._cols = cols;
+    wall._cardW = cardW;
+    wall._cardH = cardH;
+    wall._rowH = rowH;
+    wall._padTop = padTop;
+    wall._padX = padX;
+    wall._padBottom = padBottom;
+    for (const [i, node] of wall._nodeByIndex) {
+      node.style.left = `${padX + (i % cols) * (cardW + 16)}px`;
+      node.style.top = `${padTop + Math.floor(i / cols) * rowH}px`;
+      node.style.width = `${cardW}px`;
+      node.style.height = `${cardH}px`;
+    }
+  };
+
+  if (typeof ResizeObserver !== "undefined") {
+    let resizeRaf = 0;
+    const ro = new ResizeObserver(() => {
+      if (!wall.isConnected) {
+        ro.disconnect();
+        return;
+      }
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        measure();
+        update();
+        wall._centeredKey = "";
+        syncShelfActive(wall, true);
+      });
+    });
+    ro.observe(scroll);
+    wall._resizeObserver = ro;
+  }
+
+  let coverObserver = null;
+  if (typeof IntersectionObserver !== "undefined") {
+    coverObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const card = entry.target;
+          card._loadCover?.();
+          coverObserver.unobserve(card);
+        }
+      },
+      { root: scroll, rootMargin: "0px 0px 220px 0px" },
+    );
+    wall._coverObserver = coverObserver;
+  }
+
+  const createCard = (i) => {
+    const song = songs[i];
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "shelf-card";
+    card.dataset.i = i;
+    card.dataset.key = songKey(song);
+    card.dataset.pic = song.pic || "";
+    card._song = song;
+    card.style.left = `${padX + (i % cols) * (cardW + 16)}px`;
+    card.style.top = `${padTop + Math.floor(i / cols) * rowH}px`;
+    card.style.width = `${cardW}px`;
+    card.style.height = `${cardH}px`;
+
+    const cover = document.createElement("span");
+    cover.className = "shelf-cover";
+    card._loadCover = () => {
+      if (!song.pic || cover.dataset.loaded) return;
+      cover.dataset.loaded = "1";
+      cover.style.backgroundImage = `url("${coverUrl(song.pic, 360)}")`;
+    };
+
+    const info = document.createElement("span");
+    info.className = "shelf-info";
+    const no = document.createElement("span");
+    no.className = "shelf-no";
+    no.textContent = String(i + 1).padStart(3, "0");
+    const name = document.createElement("strong");
+    name.className = "shelf-name";
+    name.textContent = song.name || "未知歌曲";
+    const artist = document.createElement("span");
+    artist.className = "shelf-artist";
+    artist.textContent = song.artist || "";
+    info.append(no, name, artist);
+
+    const play = document.createElement("span");
+    play.className = "shelf-play";
+    play.innerHTML = svgIcon("play");
+    card._playIcon = play.querySelector("use");
+
+    card.append(cover, info, play);
+    card.setAttribute("aria-label", `${song.name || "未知歌曲"} ${song.artist || ""}`.trim());
+    stage.appendChild(card);
+    wall._nodeByIndex.set(i, card);
+    registerWallCard(wall, card.dataset.key, card);
+    if (coverObserver) coverObserver.observe(card);
+    else card._loadCover?.();
+  };
+
+  const update = () => {
+    if (!wall.isConnected) return;
+    const top = scroll.scrollTop;
+    const first = Math.max(0, Math.floor((top - padTop) / rowH) - 2);
+    const last = Math.min(rows - 1, Math.floor((top + scroll.clientHeight - padTop) / rowH) + 2);
+    const keep = new Set();
+    if (last >= first) {
+      for (let r = first; r <= last; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          if (i < songs.length) keep.add(i);
+        }
+      }
+    }
+    for (const [i, node] of Array.from(wall._nodeByIndex)) {
+      if (keep.has(i)) continue;
+      coverObserver?.unobserve(node);
+      unregisterWallCard(wall, node);
+      node.remove();
+      wall._nodeByIndex.delete(i);
+    }
+    for (const i of keep) {
+      if (!wall._nodeByIndex.has(i)) createCard(i);
+    }
+    const active = wall._activeIndex >= 0 ? wall._nodeByIndex.get(wall._activeIndex) : null;
+    if (active) active.classList.add("active");
+  };
+  wall._updateWindow = update;
+
+  let scrollRaf = 0;
+  scroll.addEventListener(
+    "scroll",
+    () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        update();
+      });
+    },
+    { passive: true },
+  );
+
+  wall.addEventListener("click", (e) => {
+    const card = e.target.closest(".shelf-card");
+    if (!card) return;
+    const index = Number(card.dataset.i);
+    if (!Number.isFinite(index)) return;
+    const current = state.playlist[state.index];
+    if (current && songKey(current) === card.dataset.key) {
+      $play?.click();
+      return;
+    }
+    wall._play(index);
+  });
+
+  wall.addEventListener("contextmenu", (e) => {
+    const card = e.target.closest(".shelf-card");
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showContextMenu(
+      e.clientX,
+      e.clientY,
+      card._song,
+      Number(card.dataset.i),
+      songs,
+      { onPlay: wall._play },
+      container,
+    );
+  });
+
+  let initTries = 0;
+  const initWall = () => {
+    if (!wall.isConnected) return;
+    if (!scroll.clientWidth || !scroll.clientHeight) {
+      if (initTries++ < 12) requestAnimationFrame(initWall);
+      return;
+    }
+    measure();
+    update();
+    syncShelfActive(wall, true);
+  };
+  requestAnimationFrame(initWall);
+}
+
+function syncShelfActive(wall, instant = false) {
+  if (!wall) return;
+  wall._updateWindow?.();
+  if (!document.body.classList.contains("shelf-theme")) applyCurrentCoverThemeColor();
+  const current = state.playlist[state.index];
+  const key = current ? songKey(current) : "";
+  const activeIndex = key ? wall._keyToIndex.get(key) ?? -1 : -1;
+  wall._activeIndex = activeIndex;
+  const card = activeIndex >= 0 ? wall._nodeByIndex.get(activeIndex) : null;
+  const previous = wall._activeCards || [];
+  for (const old of previous) {
+    if (old !== card) old.classList.remove("active");
+  }
+  if (card) card.classList.add("active");
+  wall._activeCards = card ? [card] : [];
+
+  const feature = wall._feature;
+  const featureHub = wall._featureHub;
+  const shown = current || wall._songs[0] || null;
+  const shownKey = shown ? songKey(shown) : "";
+  if (feature && featureHub) {
+    if (shownKey !== feature.dataset.key) {
+      feature.dataset.key = shownKey;
+      feature._cover.style.backgroundImage = shown?.pic ? `url("${coverUrl(shown.pic, 720)}")` : "";
+      feature._name.textContent = shown?.name || "还没有正在播放的歌";
+      feature._artist.textContent = shown?.artist || "";
+      feature._kicker.textContent = current ? "NOW PLAYING" : shown ? "LIBRARY" : "";
+      feature._no.textContent = activeIndex >= 0 ? `NO. ${String(activeIndex + 1).padStart(3, "0")}` : "";
+      feature._song = shown;
+    }
+    const playing = isWallPlaying();
+    feature.classList.toggle("is-playing", playing);
+    feature._playUse?.setAttribute("href", playing ? "#ico-pause" : "#ico-play");
+    featureHub.textContent = `${wall._songs.length} 张 · 滚轮浏览`;
+  }
+
+  if (activeIndex >= 0 && key && wall._centeredKey !== key) {
+    const row = Math.floor(activeIndex / (wall._cols || 1));
+    const target = wall._padTop + row * wall._rowH - Math.max(0, (wall._scroll.clientHeight - wall._cardH) / 2);
+    wall._centeredKey = key;
+    wall._scroll.scrollTo({ top: Math.max(0, target), behavior: instant ? "auto" : "smooth" });
+  }
+  syncWallPlayIcons();
+}
+
 function renderPosterWall(container = $list, songs = state.playlist, options = {}) {
   if (mosaicPanel?.parentNode) mosaicPanel.parentNode.removeChild(mosaicPanel);
   mosaicPanel = null;
@@ -5571,6 +5920,9 @@ function markActiveRow() {
   document
     .querySelectorAll(".constellation-wall")
     .forEach((wall) => syncConstellationActive(wall));
+  document
+    .querySelectorAll(".shelf-wall")
+    .forEach((wall) => syncShelfActive(wall));
   if ($playlistPanel && $playlistPanel.style.display !== "none") {
     renderPlaylistPanel();
     const active = $playlistList.querySelector(".pl-row.active");
@@ -10270,7 +10622,7 @@ function showPage(pageName) {
     if (
       document.body.classList.contains("mosaic-mode") &&
       state.playlist.length &&
-      !$list.querySelector(".mosaic-wall, .poster-wall, .film-wall, .constellation-wall")
+      !$list.querySelector(".mosaic-wall, .poster-wall, .film-wall, .constellation-wall, .shelf-wall")
     ) {
       renderList();
     }
@@ -10283,6 +10635,12 @@ function showPage(pageName) {
       .forEach((wall) => {
         wall._centeredKey = "";
         syncConstellationActive(wall, true);
+      });
+    document
+      .querySelectorAll(".shelf-wall")
+      .forEach((wall) => {
+        wall._centeredKey = "";
+        syncShelfActive(wall, true);
       });
   }
 
@@ -10583,6 +10941,10 @@ function renderLiked() {
       });
     } else if (layout === "constellation") {
       renderConstellationWall($likedList, liked, {
+        play: (i) => playSongFromList(liked, i),
+      });
+    } else if (layout === "shelf") {
+      renderShelfWall($likedList, liked, {
         play: (i) => playSongFromList(liked, i),
       });
     } else {
@@ -16943,6 +17305,12 @@ function syncMosaicAfterViewportChange() {
       wall._centeredKey = "";
       syncConstellationActive(wall, true);
     });
+  document
+    .querySelectorAll(".shelf-wall")
+    .forEach((wall) => {
+      wall._centeredKey = "";
+      syncShelfActive(wall, true);
+    });
   const apply = () => {
     const wall = getActiveWall();
     if (!wall || !wall.offsetWidth) return;
@@ -20218,6 +20586,10 @@ function bindMosaicParallax() {
     document.querySelectorAll(".film-wall").forEach((wall) => {
       wall._centeredKey = "";
       syncTrackWallActive(wall);
+    });
+    document.querySelectorAll(".shelf-wall").forEach((wall) => {
+      wall._centeredKey = "";
+      syncShelfActive(wall, true);
     });
     startMosaicRaf();
   });

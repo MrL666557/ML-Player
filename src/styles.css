@@ -7266,6 +7266,10 @@ body.mosaic-mode #bg-fluid .blob-4 {
   padding: 20px 24px 130px;
   text-align: center;
   overflow: hidden;
+  /* 布局隔离：播放时 applyMosaicLyricCenter 读行 offsetHeight 会触发强制同步布局，
+     不加 contain 会重排整个 mosaic 墙（几百张封面）→ 100~200ms 卡顿。
+     contain:layout 把重排限制在本面板内（仅 25 行歌词），消除整墙回流。 */
+  contain: layout;
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.18) 0%,
@@ -9704,8 +9708,9 @@ body.pv-wall-mode.vis-flow .fl-word {
 .search-page-top {
   flex-shrink: 0;
   padding: 20px 20px 16px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.025);
+  background: transparent;
+  /* border-top-left-radius: 10px;
+  border-top-right-radius: 10px; */
 }
 
 .search-page-bar {
@@ -12998,6 +13003,15 @@ body.mosaic-mode.poster-theme:not(.lyric-mode) #top {
   border-bottom: 0;
   box-shadow: none;
 }
+
+body.mv-open.mosaic-mode.film-theme:not(.lyric-mode) #top,
+body.mv-open.mosaic-mode.poster-theme:not(.lyric-mode) #top {
+  background: black;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+
 
 /* 内容层不再自带背景，背景只由上面的固定层提供（仅音乐墙模式） */
 body.mosaic-mode.film-theme #page-liked .page-panel,

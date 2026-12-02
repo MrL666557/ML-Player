@@ -51,7 +51,7 @@ function buildBuiltinThemes() {
         if (id === "mosaic" || !isSafeId(id)) continue;
         const fallback = BUILTIN_META[id] || {};
         const manifest = readBuiltinManifest(path.replace(/theme\.css$/, "manifest.json"));
-        const layout = ["mosaic", "poster", "film", "constellation"].includes(manifest.layout)
+        const layout = ["mosaic", "poster", "film", "constellation", "shelf"].includes(manifest.layout)
             ? manifest.layout
             : fallback.layout || "mosaic";
         themes.push({
@@ -230,8 +230,8 @@ function parseTheme(raw, seen) {
     const id = String(raw.id || "").trim();
     if (!isSafeId(id)) return { error: "插件 id 不合法" };
     if (seen.has(id)) return { error: "id 与已有主题或已加载插件重复" };
-    if (!["mosaic", "poster", "film", "constellation"].includes(raw.layout)) {
-        return { error: "layout 只能是 mosaic / poster / film / constellation" };
+    if (!["mosaic", "poster", "film", "constellation", "shelf"].includes(raw.layout)) {
+        return { error: "layout 只能是 mosaic / poster / film / constellation / shelf" };
     }
     if (!raw.css || typeof raw.css !== "string") return { error: "theme.css 为空" };
     if (raw.css.length > MAX_CSS_BYTES) return { error: "theme.css 超过 256 KB" };
@@ -268,7 +268,7 @@ function validateThemeCss(css, id) {
     if (/@import\b|@charset\b|@namespace\b|@font-face\b|@page\b/i.test(css)) {
         throw new Error("theme.css 不允许 @import / @font-face / @page 等全局规则");
     }
-    if (/javascript\s*:|expression\s*\(|-moz-binding|behavior\s*:/i.test(css)) {
+    if (/javascript\s*:|expression\s*\(|-moz-binding|(?:^|[\s;{])behavior\s*:/i.test(css)) {
         throw new Error("theme.css 含可执行表达式");
     }
     if (/<\s*\/?\s*(script|iframe|object|embed|link|style)/i.test(css)) {
@@ -485,6 +485,7 @@ function applyDom(meta, wallOn) {
     body.classList.toggle("film-theme", wallOn && meta.layout === "film");
     body.classList.toggle("poster-theme", wallOn && meta.layout === "poster");
     body.classList.toggle("constellation-theme", wallOn && meta.layout === "constellation");
+    body.classList.toggle("shelf-theme", wallOn && meta.layout === "shelf");
     body.classList.toggle("style-plugin-theme", wallOn && !meta.builtin);
 
     if (!wallOn || (!meta.external && meta.id !== "mosaic")) clearExternalStyle();
@@ -606,6 +607,7 @@ function renderThemeItem(theme) {
         poster: "海报",
         film: "胶片",
         constellation: "星图",
+        shelf: "唱片架",
     }[theme.layout] || theme.layout;
     layout.textContent = `布局 ${layoutLabel}`;
     title.appendChild(layout);

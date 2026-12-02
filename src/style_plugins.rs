@@ -190,9 +190,9 @@ fn read_theme(dir: &Path, dir_name: &str) -> WallThemeInfo {
         .get("layout")
         .and_then(Value::as_str)
         .unwrap_or("mosaic");
-    if !matches!(layout, "mosaic" | "poster" | "film" | "constellation") {
+    if !matches!(layout, "mosaic" | "poster" | "film" | "constellation" | "shelf") {
         info.error = Some(format!(
-            "layout 只能是 mosaic / poster / film / constellation，当前是 {layout}"
+            "layout 只能是 mosaic / poster / film / constellation / shelf，当前是 {layout}"
         ));
         return info;
     }

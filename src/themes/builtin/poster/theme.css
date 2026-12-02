@@ -345,10 +345,7 @@ body[data-ui="poster"] .collections-layout {
   box-shadow:
     inset 0 1px 0 rgba(239, 227, 205, 0.03),
     0 18px 52px rgba(0, 0, 0, 0.42);
-}
-
-body[data-ui="poster"] .page-head {
-  border-bottom: 1px solid rgba(226, 214, 192, 0.09);
+    border-radius: 10px;
 }
 
 body[data-ui="poster"] .page-head h2,
@@ -883,7 +880,7 @@ body[data-ui="poster"] .cs-wrap.cs-open .cs-trigger {
 
 body[data-ui="poster"] .ghost-btn,
 body[data-ui="poster"] .primary-btn {
-  border-radius: 0;
+  border-radius: 5px;
 }
 
 body[data-ui="poster"] .ghost-btn {
