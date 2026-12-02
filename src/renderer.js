@@ -1217,7 +1217,12 @@ $localRefreshBtn?.addEventListener("click", () => {
   const lib = readLocalLibrary();
   scanLocalLibrary(lib && lib.folder ? lib.folder : null);
 });
-$localSearch?.addEventListener("input", renderLocalPage);
+// 本地搜索输入防抖：避免每键都全量 filter + 排序 + 重建列表 DOM
+let localSearchTimer = 0;
+$localSearch?.addEventListener("input", () => {
+  clearTimeout(localSearchTimer);
+  localSearchTimer = setTimeout(renderLocalPage, 200);
+});
 $localSort?.addEventListener("change", renderLocalPage);
 
 const appWindow = getCurrentWindow();
@@ -1256,6 +1261,88 @@ appWindow.onResized(() => {
     .then(setMaxUI)
     .catch((e) => console.error("[onResized isMaximized]", e));
 });
+
+// ================= 窗口拖动优化 =================
+// 拖动窗口（移动/缩放）时主线程被动画占满会导致掉帧。拖动期间把全局
+// requestAnimationFrame 限到 ~20fps 并暂停 CSS 流体动画，松手立即恢复全速。
+// 非拖动时透传原生（或壁纸窗已替换的）rAF，零额外开销。
+const _nativeRAF = window.requestAnimationFrame.bind(window);
+const _nativeCAF = window.cancelAnimationFrame.bind(window);
+let _winMoving = false;
+let _moveEndTimer = 0;
+const _MOVE_FPS = 20;
+const _moveMinGap = 1000 / _MOVE_FPS - 4; // ~46ms
+const _movePending = new Map();
+let _moveSeq = 1e9; // 避开原生 rAF 的 id 区间，防止 cancel 误判
+let _moveWaiting = false;
+let _moveLast = 0;
+
+function _movePump(ts) {
+  _moveWaiting = false;
+  if (!_winMoving || !_movePending.size) return;
+  if (ts - _moveLast < _moveMinGap) {
+    _moveSchedule();
+    return;
+  }
+  _moveLast = ts;
+  const batch = Array.from(_movePending);
+  _movePending.clear();
+  for (let i = 0; i < batch.length; i++) {
+    try {
+      batch[i][1](ts);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  if (_movePending.size) _moveSchedule();
+}
+function _moveSchedule() {
+  if (_moveWaiting) return;
+  _moveWaiting = true;
+  _nativeRAF(_movePump);
+}
+function _setWindowMoving(v) {
+  if (_winMoving === v) return;
+  _winMoving = v;
+  document.body.classList.toggle("is-window-moving", v);
+  if (!v) {
+    // 松手：立即 flush 剩余排队回调，避免动画停在半路
+    if (_movePending.size) {
+      const batch = Array.from(_movePending);
+      _movePending.clear();
+      const now = performance.now();
+      for (let i = 0; i < batch.length; i++) {
+        try {
+          batch[i][1](now);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+  }
+}
+window.requestAnimationFrame = (cb) => {
+  if (!_winMoving) return _nativeRAF(cb);
+  const id = ++_moveSeq;
+  _movePending.set(id, cb);
+  _moveSchedule();
+  return id;
+};
+window.cancelAnimationFrame = (id) => {
+  if (typeof id === "number" && _movePending.has(id)) {
+    _movePending.delete(id);
+    return;
+  }
+  _nativeCAF(id);
+};
+// 拖动检测：onMoved / onResized 任一触发即视为拖动中，松手 180ms 后恢复
+function _markWindowMoving() {
+  _setWindowMoving(true);
+  clearTimeout(_moveEndTimer);
+  _moveEndTimer = setTimeout(() => _setWindowMoving(false), 180);
+}
+appWindow.onMoved(_markWindowMoving).catch(() => {});
+appWindow.onResized(_markWindowMoving).catch(() => {});
 
 // ================= 封面颜色提取 =================
 function extractCoverColors(imgUrl) {
@@ -3082,6 +3169,7 @@ function renderList() {
   cancelWallCenter($list.querySelector(".film-wall"));
   $list.querySelector(".poster-wall")?._coverObserver?.disconnect();
   $list.querySelector(".film-wall")?._coverObserver?.disconnect();
+  $list.querySelector(".constellation-wall")?._coverObserver?.disconnect();
   $list.innerHTML = "";
   if (!state.playlist.length) {
     $list.style.display = "none";
@@ -3097,6 +3185,7 @@ function renderList() {
     const layout = getWallThemeLayout(wallStyle);
     if (layout === "poster") renderPosterWall();
     else if (layout === "film") renderFilmWall();
+    else if (layout === "constellation") renderConstellationWall();
     else renderMosaicWall();
   } else {
     $list.style.display = "flex";
@@ -4377,14 +4466,29 @@ function isWallPlaying() {
 function syncWallPlayIcons() {
   const playing = isWallPlaying();
   document
-    .querySelectorAll(".poster-wall, .film-wall")
+    .querySelectorAll(".poster-wall, .film-wall, .constellation-wall")
     .forEach((wall) => {
       // 只更新当前高亮的少量卡片，避免每次播放状态变化都遍历上千张卡片
-      const cards = wall._activeCards || [];
+      const cards =
+        wall._activeCards && wall._activeCards.length
+          ? wall._activeCards
+          : wall.querySelectorAll(".constellation-node.active");
       for (const card of cards) {
         card.classList.toggle("is-playing", playing);
-        const use = card._playIcon || card.querySelector(".poster-play use");
-        if (use) use.setAttribute("href", playing ? "#ico-pause" : "#ico-play");
+        const isConstellation = card.classList.contains("constellation-node");
+        const use =
+          card._playIcon ||
+          card.querySelector(".poster-play use, .cn-play use, .mt-play use");
+        // 星图节点的播放/暂停图标由 body.playing + .active 的 CSS 状态切换，
+        // 不再改 use href，避免异步播放状态和图标状态互相覆盖。
+        if (use && !isConstellation) {
+          use.setAttribute("href", playing ? "#ico-pause" : "#ico-play");
+        }
+        const cnPlay = card.querySelector(".cn-play");
+        if (cnPlay) {
+          cnPlay.classList.toggle("is-playing", playing);
+          cnPlay.setAttribute("aria-label", playing ? "暂停" : "播放");
+        }
       }
     });
 }
@@ -4608,6 +4712,400 @@ function renderFilmWall(container = $list, songs = state.playlist, options = {})
   };
   buildBatch();
 }
+
+// 星图墙：把歌曲分布成一条黄金角螺旋星轨，节点是圆形封面星；
+// 当前歌曲的节点居中并放大，背景由外部主题的刻晴立绘与星座线接管。
+function ensureWallMascot() {
+  if (document.getElementById("wall-mascot")) return;
+  const mascot = document.createElement("button");
+  mascot.id = "wall-mascot";
+  mascot.className = "wall-mascot";
+  mascot.type = "button";
+  mascot.title = "刻晴音乐玩偶：点一下会回应";
+  mascot.setAttribute("aria-label", "刻晴音乐玩偶，点击互动");
+  const bubble = document.createElement("span");
+  bubble.className = "wm-bubble";
+  bubble.setAttribute("aria-hidden", "true");
+  mascot.appendChild(bubble);
+  const lines = [
+    "认真听歌中……",
+    "别戳啦，会放电的。",
+    "这一首不错。",
+    "霆霓快雨，起！",
+    "刻晴在听，你呢？",
+  ];
+  let timer = 0;
+  let bubbleTimer = 0;
+  mascot.addEventListener("click", () => {
+    bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
+    mascot.classList.remove("is-reacting");
+    void mascot.offsetWidth;
+    mascot.classList.add("is-reacting");
+    clearTimeout(timer);
+    timer = setTimeout(() => mascot.classList.remove("is-reacting"), 1100);
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => {
+      bubble.textContent = "";
+    }, 3200);
+  });
+  mascot.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+    $play?.click();
+    bubble.textContent = isWallPlaying() ? "继续听。" : "先歇一会儿。";
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => {
+      bubble.textContent = "";
+    }, 2600);
+  });
+  document.body.appendChild(mascot);
+}
+
+function renderConstellationWall(
+  container = $list,
+  songs = state.playlist,
+  options = {},
+) {
+  if (mosaicPanel?.parentNode) mosaicPanel.parentNode.removeChild(mosaicPanel);
+  mosaicPanel = null;
+  mosaicExpandedTile = null;
+  mosaicParallaxLocked = false;
+  mosaicLoadQueue = [];
+  if (mosaicWordRafId) {
+    cancelAnimationFrame(mosaicWordRafId);
+    mosaicWordRafId = null;
+  }
+
+  const n = Math.max(songs.length, 1);
+  const GAP = 104;
+  const maxR = Math.max(320, GAP * Math.sqrt(n + 2) * 1.55);
+  const wallW = Math.round(Math.max(window.innerWidth * 1.6, maxR * 2 + 560));
+  const wallH = Math.round(Math.max(window.innerHeight * 1.4, maxR * 1.55 + 560));
+  const cx = wallW / 2;
+  const cy = wallH / 2;
+
+  const wall = document.createElement("div");
+  wall.className = "constellation-wall";
+  wall._play = options.play || ((i) => playSong(i));
+  wall._cardByKey = new Map();
+  wall._activeCards = [];
+  wall._centeredKey = "";
+  wall._nodeByIndex = new Map();
+  wall._points = [];
+  wall._sizes = [];
+
+  const canvas = document.createElement("div");
+  canvas.className = "constellation-canvas";
+  canvas.style.width = wallW + "px";
+  canvas.style.height = wallH + "px";
+
+  const axis = document.createElement("div");
+  axis.className = "constellation-axis";
+  canvas.appendChild(axis);
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.classList.add("constellation-lines");
+  svg.setAttribute("viewBox", `0 0 ${wallW} ${wallH}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svgNS, "polyline");
+  svg.appendChild(path);
+  canvas.appendChild(svg);
+
+  const normSongs = songs.map((s) => normalizeSong(s));
+  const points = [];
+  const sizes = [];
+  for (let i = 0; i < n; i++) {
+    const song = normSongs[i];
+    const key = songKey(song);
+    const seed = mosaicSeed(key + "|" + i + "|constellation");
+    const angle = i * 2.399963229728653 + 0.35;
+    const radius = GAP * Math.sqrt(i + 0.45);
+    const size = 72 + Math.floor(seed * 46);
+    let x = cx + Math.cos(angle) * radius * 1.08 + (seed - 0.5) * 18;
+    let y = cy + Math.sin(angle) * radius * 0.8 + Math.sin(i * 0.11) * 22;
+    x = Math.min(wallW - 54 - size / 2, Math.max(54 + size / 2, x));
+    y = Math.min(wallH - 54 - size / 2, Math.max(54 + size / 2, y));
+    points.push({ x, y });
+    sizes.push(size);
+  }
+  wall._points = points;
+  wall._sizes = sizes;
+  const lineStep = Math.max(1, Math.ceil(n / 1200));
+  const linePoints = [];
+  for (let i = 0; i < n; i += lineStep) linePoints.push(points[i]);
+  if (n > 0 && linePoints[linePoints.length - 1] !== points[n - 1]) {
+    linePoints.push(points[n - 1]);
+  }
+  path.setAttribute(
+    "points",
+    linePoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
+  );
+
+  wall.appendChild(canvas);
+  container.appendChild(wall);
+  ensureWallMascot();
+
+  let coverObserver = null;
+  if (typeof IntersectionObserver !== "undefined") {
+    coverObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const node = entry.target;
+          node._loadCover?.();
+          coverObserver.unobserve(node);
+        }
+      },
+      { root: wall, rootMargin: "220px" },
+    );
+    wall._coverObserver = coverObserver;
+  }
+
+  const createNode = (i) => {
+    if (wall._nodeByIndex.has(i)) return wall._nodeByIndex.get(i);
+    if (!wall.isConnected) return null;
+    const song = normSongs[i];
+    const point = points[i];
+    const size = sizes[i];
+    const seed = mosaicSeed(songKey(song) + "|" + i + "|constellation");
+    const node = document.createElement("button");
+    node.type = "button";
+    node.className = "constellation-node";
+    node.dataset.i = i;
+    node.dataset.key = songKey(song);
+    node.dataset.pic = song.pic || "";
+    node.dataset.name = song.name || "未知歌曲";
+    node.dataset.artist = song.artist || "";
+    node._song = song;
+    node.style.left = point.x + "px";
+    node.style.top = point.y + "px";
+    node.style.width = size + "px";
+    node.style.height = size + "px";
+    node.style.setProperty("--cn-tilt", `${(seed * 10 - 5).toFixed(1)}deg`);
+
+    const cover = document.createElement("span");
+    cover.className = "cn-cover";
+    node._loadCover = () => {
+      if (!song.pic || cover.dataset.loaded) return;
+      cover.dataset.loaded = "1";
+      cover.style.backgroundImage = `url("${coverUrl(song.pic, 320)}")`;
+    };
+
+    const play = document.createElement("span");
+    play.className = "cn-play";
+    play.innerHTML = `${svgIcon("play")}${svgIcon("pause")}`;
+
+    const meta = document.createElement("span");
+    meta.className = "cn-meta";
+    const name = document.createElement("b");
+    name.className = "cn-name";
+    name.textContent = song.name || "未知歌曲";
+    const artist = document.createElement("i");
+    artist.className = "cn-artist";
+    artist.textContent = song.artist || "";
+    meta.append(name, artist);
+
+    const index = document.createElement("span");
+    index.className = "cn-index";
+    index.textContent = String(i + 1).padStart(2, "0");
+
+    const wallSource = songSource(song);
+    if (wallSource && wallSource !== "wyy") {
+      const badge = document.createElement("span");
+      badge.className = `cn-src src-${wallSource}`;
+      badge.textContent = wallSource;
+      node.appendChild(badge);
+    }
+
+    node.append(cover, play, meta, index);
+    canvas.appendChild(node);
+    wall._nodeByIndex.set(i, node);
+    registerWallCard(wall, node.dataset.key, node);
+    if (coverObserver) coverObserver.observe(node);
+    else node._loadCover?.();
+    if (i === state.index) node._loadCover?.();
+    return node;
+  };
+  wall._ensureNode = createNode;
+
+  const updateWindow = () => {
+    wall._windowRaf = 0;
+    if (!wall.isConnected || !wall.clientWidth) return;
+    const margin = Math.max(420, wall.clientWidth * 0.35);
+    const keepMargin = margin + 340;
+    const left = wall.scrollLeft;
+    const top = wall.scrollTop;
+    const right = left + wall.clientWidth;
+    const bottom = top + wall.clientHeight;
+    const visible = new Set();
+    const keep = new Set();
+    if (state.index >= 0 && state.index < n) {
+      visible.add(state.index);
+      keep.add(state.index);
+    }
+    for (let i = 0; i < n; i++) {
+      const p = points[i];
+      const inKeep =
+        p.x >= left - keepMargin &&
+        p.x <= right + keepMargin &&
+        p.y >= top - keepMargin &&
+        p.y <= bottom + keepMargin;
+      if (!inKeep) continue;
+      keep.add(i);
+      if (
+        p.x >= left - margin &&
+        p.x <= right + margin &&
+        p.y >= top - margin &&
+        p.y <= bottom + margin
+      ) {
+        visible.add(i);
+      }
+    }
+    for (const [i, node] of Array.from(wall._nodeByIndex)) {
+      if (keep.has(i)) continue;
+      if (coverObserver) coverObserver.unobserve(node);
+      unregisterWallCard(wall, node);
+      node.remove();
+      wall._nodeByIndex.delete(i);
+      if (wall._activeCards && wall._activeCards.includes(node)) {
+        wall._activeCards = wall._activeCards.filter((card) => card !== node);
+      }
+    }
+    for (const i of visible) createNode(i);
+    const active = wall._nodeByIndex.get(state.index);
+    if (active) {
+      active.classList.add("active");
+      wall._activeCards = [active];
+      active._loadCover?.();
+    }
+  };
+  wall._updateWindow = updateWindow;
+
+  const scheduleWindow = () => {
+    if (wall._windowRaf) return;
+    wall._windowRaf = requestAnimationFrame(updateWindow);
+  };
+  wall.addEventListener("scroll", scheduleWindow, { passive: true });
+
+  wall.addEventListener("click", (e) => {
+    if (wall._dragMoved) return;
+    const node = e.target.closest(".constellation-node");
+    if (!node || node.parentElement !== canvas) return;
+    const index = Number(node.dataset.i);
+    if (!Number.isFinite(index)) return;
+    const current = state.playlist[state.index];
+    if (current && songKey(current) === node.dataset.key) {
+      $play?.click();
+      return;
+    }
+    wall._play(index);
+  });
+
+  wall.addEventListener("contextmenu", (e) => {
+    const node = e.target.closest(".constellation-node");
+    if (!node || node.parentElement !== canvas) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showContextMenu(
+      e.clientX,
+      e.clientY,
+      node._song,
+      Number(node.dataset.i),
+      songs,
+      { onPlay: wall._play },
+      container,
+    );
+  });
+
+  bindWallPan(wall, "both");
+
+  let initTries = 0;
+  const initWall = () => {
+    if (!wall.isConnected) return;
+    if (!wall.clientWidth || !wall.clientHeight) {
+      if (initTries++ < 10) requestAnimationFrame(initWall);
+      return;
+    }
+    if (state.index >= 0 && points[state.index]) {
+      const p = points[state.index];
+      wall.scrollLeft = Math.max(
+        0,
+        Math.min(wall.scrollWidth - wall.clientWidth, p.x - wall.clientWidth / 2),
+      );
+      wall.scrollTop = Math.max(
+        0,
+        Math.min(wall.scrollHeight - wall.clientHeight, p.y - wall.clientHeight / 2),
+      );
+    } else {
+      wall.scrollLeft = Math.max(0, (wallW - wall.clientWidth) / 2);
+      wall.scrollTop = Math.max(0, (wallH - wall.clientHeight) / 2);
+    }
+    updateWindow();
+    if (state.index >= 0) syncConstellationActive(wall, true);
+    syncWallPlayIcons();
+  };
+  requestAnimationFrame(initWall);
+}
+
+function syncConstellationActive(wall, instant = false) {
+  if (!wall) return;
+  applyCurrentCoverThemeColor();
+  const song = state.playlist[state.index];
+  const key = song ? songKey(song) : "";
+  const point = wall._points && wall._points[state.index];
+  if (!point) {
+    wall._updateWindow?.();
+    syncWallPlayIcons();
+    return;
+  }
+  const active =
+    wall._nodeByIndex?.get(state.index) || wall._ensureNode?.(state.index);
+  if (!active) {
+    wall._updateWindow?.();
+    syncWallPlayIcons();
+    return;
+  }
+  for (const card of wall._activeCards || []) {
+    if (card !== active) {
+      card.classList.remove("active");
+      card.classList.remove("is-playing");
+    }
+  }
+  active.classList.add("active");
+  wall._activeCards = [active];
+  active._loadCover?.();
+  if (active.dataset.pic) {
+    getCoverColor(active.dataset.pic).then((color) => {
+      if (!color || !active.classList.contains("active")) return;
+      active.style.setProperty("--node-accent", color);
+    });
+  }
+  wall._updateWindow?.();
+  if (wall._centeredKey === key) {
+    syncWallPlayIcons();
+    return;
+  }
+  wall._centeredKey = key;
+  if (!wall.clientWidth || !wall.clientHeight) {
+    syncWallPlayIcons();
+    return;
+  }
+  const maxLeft = Math.max(0, wall.scrollWidth - wall.clientWidth);
+  const maxTop = Math.max(0, wall.scrollHeight - wall.clientHeight);
+  const left = Math.min(maxLeft, Math.max(0, point.x - wall.clientWidth / 2));
+  const top = Math.min(maxTop, Math.max(0, point.y - wall.clientHeight / 2));
+  if (instant === true) {
+    wall.scrollLeft = left;
+    wall.scrollTop = top;
+    wall._updateWindow?.();
+  } else {
+    wall.scrollTo({ left, top, behavior: "smooth" });
+    wall._updateWindow?.();
+  }
+  syncWallPlayIcons();
+}
+
 
 function renderPosterWall(container = $list, songs = state.playlist, options = {}) {
   if (mosaicPanel?.parentNode) mosaicPanel.parentNode.removeChild(mosaicPanel);
@@ -5003,6 +5501,33 @@ function getCoverColor(url) {
   return p;
 }
 
+function applyCoverThemeColor(color) {
+  const m = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(color || "");
+  if (!m) return;
+  const cover = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const violet = [141, 107, 255];
+  const mix = cover.map((v, i) => Math.round(v * 0.35 + violet[i] * 0.65));
+  const base = mix.map((v, i) => Math.round(v * 0.24 + [6, 7, 22][i] * 0.76));
+  const style = document.body.style;
+  style.setProperty("--kn-cover", color);
+  style.setProperty("--kn-cover-mix", `rgb(${mix.join(", ")})`);
+  style.setProperty("--kn-cover-base", `rgb(${base.join(", ")})`);
+  style.setProperty("--kn-cover-glow", `rgba(${mix.join(", ")}, 0.40)`);
+  style.setProperty("--kn-cover-glow-soft", `rgba(${mix.join(", ")}, 0.16)`);
+}
+
+function applyCurrentCoverThemeColor() {
+  const song = state.playlist[state.index];
+  if (!song?.pic) return;
+  const pic = song.pic;
+  getCoverColor(pic).then((color) => {
+    if (!color) return;
+    const current = state.playlist[state.index];
+    if (!current || current.pic !== pic) return;
+    applyCoverThemeColor(color);
+  });
+}
+
 function markActiveRow() {
   // 列表模式：只切换上一次/当前这一行，避免上千行逐个比对
   if ($list._activeRow) $list._activeRow.classList.remove("active");
@@ -5043,6 +5568,9 @@ function markActiveRow() {
   document
     .querySelectorAll(".poster-wall, .film-wall")
     .forEach((wall) => syncTrackWallActive(wall));
+  document
+    .querySelectorAll(".constellation-wall")
+    .forEach((wall) => syncConstellationActive(wall));
   if ($playlistPanel && $playlistPanel.style.display !== "none") {
     renderPlaylistPanel();
     const active = $playlistList.querySelector(".pl-row.active");
@@ -8042,32 +8570,40 @@ function clearLrcSearchHighlight() {
   );
 }
 
+// 歌词搜索防抖：空关键词立即清除，非空 150ms 后再遍历高亮，避免每键全量扫描
+let lrcSearchTimer = 0;
 $lrcSearchInput?.addEventListener("input", () => {
   const kw = $lrcSearchInput.value.trim().toLowerCase();
-  clearLrcSearchHighlight();
-  lrcSearchMatches = [];
-  lrcSearchIdx = -1;
+  clearTimeout(lrcSearchTimer);
   if (!kw) {
+    clearLrcSearchHighlight();
+    lrcSearchMatches = [];
+    lrcSearchIdx = -1;
     if ($lrcSearchCount) $lrcSearchCount.textContent = "";
     return;
   }
-  const lineEls = document.querySelectorAll("#lyric-lines .ly");
-  lineEls.forEach((el, i) => {
-    const text = (el.textContent || "").toLowerCase();
-    if (text.includes(kw)) {
-      el.classList.add("lrc-search-hit");
-      lrcSearchMatches.push(i);
+  lrcSearchTimer = setTimeout(() => {
+    clearLrcSearchHighlight();
+    lrcSearchMatches = [];
+    lrcSearchIdx = -1;
+    const lineEls = document.querySelectorAll("#lyric-lines .ly");
+    lineEls.forEach((el, i) => {
+      const text = (el.textContent || "").toLowerCase();
+      if (text.includes(kw)) {
+        el.classList.add("lrc-search-hit");
+        lrcSearchMatches.push(i);
+      }
+    });
+    if ($lrcSearchCount) {
+      $lrcSearchCount.textContent = lrcSearchMatches.length
+        ? `${lrcSearchMatches.length} 处`
+        : "无匹配";
     }
-  });
-  if ($lrcSearchCount) {
-    $lrcSearchCount.textContent = lrcSearchMatches.length
-      ? `${lrcSearchMatches.length} 处`
-      : "无匹配";
-  }
-  if (lrcSearchMatches.length) {
-    lrcSearchIdx = 0;
-    scrollToLrcSearchHit();
-  }
+    if (lrcSearchMatches.length) {
+      lrcSearchIdx = 0;
+      scrollToLrcSearchHit();
+    }
+  }, 150);
 });
 
 $lrcSearchInput?.addEventListener("keydown", (e) => {
@@ -9734,7 +10270,7 @@ function showPage(pageName) {
     if (
       document.body.classList.contains("mosaic-mode") &&
       state.playlist.length &&
-      !$list.querySelector(".mosaic-wall, .poster-wall, .film-wall")
+      !$list.querySelector(".mosaic-wall, .poster-wall, .film-wall, .constellation-wall")
     ) {
       renderList();
     }
@@ -9742,6 +10278,12 @@ function showPage(pageName) {
     document
       .querySelectorAll(".poster-wall, .film-wall")
       .forEach((wall) => syncTrackWallActive(wall, true));
+    document
+      .querySelectorAll(".constellation-wall")
+      .forEach((wall) => {
+        wall._centeredKey = "";
+        syncConstellationActive(wall, true);
+      });
   }
 
   // 切换页面后提示 GC（WebView2 下提示回收无用内存）
@@ -9981,6 +10523,23 @@ function toggleLike(song) {
         }
       }
     }
+    const likedSky = $likedList.querySelector(".constellation-wall");
+    if (likedSky && exists) {
+      const matches = likedSky._cardByKey && likedSky._cardByKey.get(key);
+      const node = matches && matches.length ? matches[0] : null;
+      if (node) {
+        unregisterWallCard(likedSky, node);
+        node.remove();
+        if (!likedSky.querySelector(".constellation-node")) {
+          $likedList.innerHTML = "";
+          $likedList.style.display = "none";
+          $likedEmpty.style.display = "flex";
+        } else {
+          likedSky._centeredKey = "";
+          syncConstellationActive(likedSky, true);
+        }
+      }
+    }
     $likedCount.textContent = `${getLiked().length} 首`;
   } else {
     renderList();
@@ -10001,6 +10560,7 @@ function renderLiked() {
   cancelWallCenter($likedList.querySelector(".film-wall"));
   $likedList.querySelector(".poster-wall")?._coverObserver?.disconnect();
   $likedList.querySelector(".film-wall")?._coverObserver?.disconnect();
+  $likedList.querySelector(".constellation-wall")?._coverObserver?.disconnect();
   $likedList.innerHTML = "";
   if (!liked.length) {
     $likedList.style.display = "none";
@@ -10019,6 +10579,10 @@ function renderLiked() {
       });
     } else if (layout === "film") {
       renderFilmWall($likedList, liked, {
+        play: (i) => playSongFromList(liked, i),
+      });
+    } else if (layout === "constellation") {
+      renderConstellationWall($likedList, liked, {
         play: (i) => playSongFromList(liked, i),
       });
     } else {
@@ -14499,8 +15063,18 @@ function renderParamPanel(host, groups, opts = {}) {
     )
     .join("");
 
-  host.querySelectorAll('input[type="range"]').forEach((input) => {
-    input.addEventListener("input", () => {
+  // 保存最新上下文，供一次性委托的事件回调读取（避免每次重建都重绑监听）
+  host._ppCtx = { groups, opts };
+
+  // 事件委托：host 本身不被销毁（只重建其 innerHTML），input / click 只绑一次
+  if (!host._ppBound) {
+    host._ppBound = true;
+    host.addEventListener("input", (e) => {
+      const input = e.target.closest('input[type="range"]');
+      if (!input) return;
+      const ctx = host._ppCtx;
+      if (!ctx) return;
+      const { groups, opts } = ctx;
       const group = input.dataset.group;
       const key = input.dataset.key;
       const def = groups.find((g) => g.key === group);
@@ -14511,13 +15085,11 @@ function renderParamPanel(host, groups, opts = {}) {
       const label = host.querySelector(`[data-value-for="${group}:${key}"]`);
       if (label) label.textContent = formatPvParam(item, value);
     });
-  });
-
-  if (opts.resettable) {
-    host.querySelectorAll("[data-reset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (opts.onReset) opts.onReset(btn.dataset.reset);
-      });
+    host.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-reset]");
+      if (!btn) return;
+      const ctx = host._ppCtx;
+      if (ctx?.opts?.onReset) ctx.opts.onReset(btn.dataset.reset);
     });
   }
 }
@@ -15472,14 +16044,21 @@ function applyVolumeUI(vol) {
   });
 })();
 
+// 音量滑块：input 实时跟手（audio + UI），IPC / 持久化节流，松手 flush 最终值
+let volumeIpcTimer = 0;
+let volumeIpcPending = null;
+function flushVolumeIpc() {
+  if (volumeIpcPending == null) return;
+  const vol = volumeIpcPending;
+  volumeIpcPending = null;
+  tauriInvoke("audio_set_volume", { volume: vol }).catch(() => {});
+  localStorage.setItem(VOLUME_KEY, String(vol));
+}
 $volume.addEventListener("input", () => {
   const vol = $volume.value / 100;
   audio.volume = vol;
   cancelNativeFade();
-  // 同步音量到 Rust 原生引擎
-  tauriInvoke("audio_set_volume", { volume: vol }).catch(() => {});
   state.lastVolume = vol || state.lastVolume;
-  localStorage.setItem(VOLUME_KEY, String(vol));
   setRangeFill($volume);
   $muteIcon.setAttribute(
     "href",
@@ -15489,6 +16068,13 @@ $volume.addEventListener("input", () => {
         ? "#ico-volume-low"
         : "#ico-volume-high",
   );
+  volumeIpcPending = vol;
+  clearTimeout(volumeIpcTimer);
+  volumeIpcTimer = setTimeout(flushVolumeIpc, 120);
+});
+$volume.addEventListener("change", () => {
+  clearTimeout(volumeIpcTimer);
+  flushVolumeIpc();
 });
 document.getElementById("mute").addEventListener("click", () => {
   const curVol = $volume.value / 100;
@@ -16351,6 +16937,12 @@ function syncMosaicAfterViewportChange() {
       wall._activeKey = "";
       syncTrackWallActive(wall);
     });
+  document
+    .querySelectorAll(".constellation-wall")
+    .forEach((wall) => {
+      wall._centeredKey = "";
+      syncConstellationActive(wall, true);
+    });
   const apply = () => {
     const wall = getActiveWall();
     if (!wall || !wall.offsetWidth) return;
@@ -16893,57 +17485,33 @@ async function loadSystemFonts() {
   return systemFontList;
 }
 
+// 字体列表渲染优化：事件委托只绑一次 + 选中时只切 active 不重建 +
+// 系统字体按帧分批追加，避免一次性 innerHTML 几百项（每项还要用自身字体
+// 渲染）导致主线程卡顿
+let fontListRenderToken = 0;
+let fontListClickBound = false;
+const FONT_RENDER_BATCH = 60;
+
+function fontItemHtml(dataFont, active, label, extraTag, family) {
+  const fam = family || dataFont;
+  const familyStyle = fam ? `'${fam}', sans-serif` : "inherit";
+  return `<div class="font-item ${active ? "active" : ""}" data-font="${dataFont}">
+        <span style="font-family: ${familyStyle};">${label}</span>
+        ${extraTag || ""}
+        <svg class="icon font-check"><use href="#ico-check" /></svg>
+    </div>`;
+}
+
 function renderFontList(filter = "") {
   const $list = document.getElementById("lrc-font-list");
   if (!$list) return;
-  const currentFont = getStoredLrcFont();
-  const filtered = filter
-    ? systemFontList.filter((f) =>
-        f.toLowerCase().includes(filter.toLowerCase()),
-      )
-    : systemFontList;
 
-  let html = "";
-  // 默认字体选项
-  html += `<div class="font-item ${!currentFont ? "active" : ""}" data-font="">
-        <span style="font-family: inherit;">默认</span>
-        <svg class="icon font-check"><use href="#ico-check" /></svg>
-    </div>`;
-
-  // 已导入的自定义字体
-  if (localStorage.getItem(CUSTOM_FONT_KEY)) {
-    const customName = (
-      localStorage.getItem(CUSTOM_FONT_NAME_KEY) || "自定义字体"
-    ).replace(/[<>&"]/g, "");
-    html += `<div class="font-item ${currentFont === CUSTOM_FONT_TOKEN ? "active" : ""}" data-font="${CUSTOM_FONT_TOKEN}">
-            <span style="font-family: '${CUSTOM_FONT_FAMILY}', sans-serif;">${customName}</span>
-            <svg class="icon font-check"><use href="#ico-check" /></svg>
-        </div>`;
-  }
-
-  // 已添加的 CDN 字体
-  getCdnFonts().forEach((f) => {
-    const fam = (f.family || "").replace(/[<>&"]/g, "");
-    if (!fam) return;
-    html += `<div class="font-item ${currentFont === f.family ? "active" : ""}" data-font="${fam}">
-            <span style="font-family: '${fam}', sans-serif;">${fam}</span>
-            <span class="font-cdn-tag">CDN</span>
-            <svg class="icon font-check"><use href="#ico-check" /></svg>
-        </div>`;
-  });
-
-  filtered.forEach((font) => {
-    html += `<div class="font-item ${font === currentFont ? "active" : ""}" data-font="${font}">
-            <span style="font-family: '${font}', sans-serif;">${font}</span>
-            <svg class="icon font-check"><use href="#ico-check" /></svg>
-        </div>`;
-  });
-
-  $list.innerHTML = html;
-
-  // 绑定点击
-  $list.querySelectorAll(".font-item").forEach((item) => {
-    item.addEventListener("click", () => {
+  // 事件委托：整个列表只绑一次 click；选中时只切换 active 类，不再全量重建
+  if (!fontListClickBound) {
+    fontListClickBound = true;
+    $list.addEventListener("click", (e) => {
+      const item = e.target.closest(".font-item");
+      if (!item) return;
       const font = item.dataset.font;
       if (font) {
         localStorage.setItem(LRC_FONT_KEY, font);
@@ -16952,9 +17520,66 @@ function renderFontList(filter = "") {
       }
       applyLrcFont(font);
       updateLrcFontNameDisplay();
-      renderFontList(document.getElementById("lrc-font-search")?.value || "");
+      const prev = $list.querySelector(".font-item.active");
+      if (prev && prev !== item) prev.classList.remove("active");
+      if (!item.classList.contains("active")) item.classList.add("active");
     });
+  }
+
+  // 作废上一次未完成的分批渲染（搜索 / 重新打开时）
+  fontListRenderToken++;
+  const myToken = fontListRenderToken;
+
+  const currentFont = getStoredLrcFont();
+  const lower = filter ? filter.toLowerCase() : "";
+  const filtered = lower
+    ? systemFontList.filter((f) => f.toLowerCase().includes(lower))
+    : systemFontList;
+
+  // 头部（默认 / 自定义 / CDN）数量少，一次性渲染
+  let headHtml = fontItemHtml("", !currentFont, "默认");
+  if (localStorage.getItem(CUSTOM_FONT_KEY)) {
+    const customName = (
+      localStorage.getItem(CUSTOM_FONT_NAME_KEY) || "自定义字体"
+    ).replace(/[<>&"]/g, "");
+    headHtml += fontItemHtml(
+      CUSTOM_FONT_TOKEN,
+      currentFont === CUSTOM_FONT_TOKEN,
+      customName,
+      "",
+      CUSTOM_FONT_FAMILY,
+    );
+  }
+  getCdnFonts().forEach((f) => {
+    const fam = (f.family || "").replace(/[<>&"]/g, "");
+    if (!fam) return;
+    headHtml += fontItemHtml(
+      f.family,
+      currentFont === f.family,
+      fam,
+      '<span class="font-cdn-tag">CDN</span>',
+    );
   });
+  $list.innerHTML = headHtml;
+
+  // 系统字体可能有几百项，每帧追加一批，把布局 + 字体光栅化分摊到多帧
+  let i = 0;
+  const appendBatch = () => {
+    if (myToken !== fontListRenderToken) return;
+    const frag = document.createDocumentFragment();
+    const end = Math.min(i + FONT_RENDER_BATCH, filtered.length);
+    for (; i < end; i++) {
+      const font = filtered[i];
+      const div = document.createElement("div");
+      div.className = "font-item" + (font === currentFont ? " active" : "");
+      div.dataset.font = font;
+      div.innerHTML = `<span style="font-family: '${font}', sans-serif;">${font}</span><svg class="icon font-check"><use href="#ico-check" /></svg>`;
+      frag.appendChild(div);
+    }
+    $list.appendChild(frag);
+    if (i < filtered.length) requestAnimationFrame(appendBatch);
+  };
+  if (filtered.length) requestAnimationFrame(appendBatch);
 }
 
 function toggleFontDropdown(show) {
@@ -17003,9 +17628,11 @@ document.getElementById("lrc-font-btn")?.addEventListener("click", (e) => {
   toggleFontDropdown(!fontDropdownOpen);
 });
 
-// 字体搜索
+// 字体搜索：防抖，避免每按一键就全量重建列表
+let fontSearchTimer = 0;
 document.getElementById("lrc-font-search")?.addEventListener("input", (e) => {
-  renderFontList(e.target.value);
+  clearTimeout(fontSearchTimer);
+  fontSearchTimer = setTimeout(() => renderFontList(e.target.value), 120);
 });
 
 // 点击其他地方关闭下拉

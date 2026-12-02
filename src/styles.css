@@ -239,9 +239,20 @@ body.lyric-mode.lyric-bg-custom #lyric-page .lyric-bg {
 .fluid-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(64px);
   opacity: 0.7;
   mix-blend-mode: screen;
+}
+
+/* 窗口拖动中：暂停流体背景动画，减少合成开销，松手即恢复 */
+body.is-window-moving .fluid-blob {
+  animation-play-state: paused !important;
+}
+/* 窗口拖动中：临时关闭毛玻璃，避免每帧重算模糊层导致拖动掉帧，松手恢复 */
+body.is-window-moving,
+body.is-window-moving * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .blob-1 {
@@ -1239,7 +1250,7 @@ input[type="range"]:hover::-webkit-slider-thumb {
   position: absolute;
   border-radius: 50%;
   /* 歌词页私有流体层：提高不透明度、略收模糊半径，让光晕在深色底上清晰可见 */
-  filter: blur(70px);
+  filter: blur(60px);
   opacity: 0.6;
   mix-blend-mode: screen;
 }
@@ -1322,7 +1333,7 @@ input[type="range"]:hover::-webkit-slider-thumb {
 .mv-bg .fluid-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(64px);
   opacity: 0.55;
   mix-blend-mode: screen;
 }
@@ -6352,8 +6363,9 @@ body.mosaic-mode #page-wall #playlist-area {
   border-radius: 0;
 }
 
-/* 非首页/播放页的内容下移，避开顶部的窗口控制按钮/拖拽区 */
-body.mosaic-mode .page:not(#page-home):not(#page-wall) {
+/* 非首页/歌单墙/我喜欢页的内容下移，避开顶部的窗口控制按钮/拖拽区；
+   歌单墙(#page-wall)与我喜欢(#page-liked)在墙模式下要全出血铺满，故排除 */
+body.mosaic-mode .page:not(#page-home):not(#page-wall):not(#page-liked) {
   padding-top: 56px;
 }
 
@@ -6443,6 +6455,83 @@ body.mosaic-mode #list {
   position: relative;
   overflow: hidden;
   padding: 0;
+}
+
+/* 星图墙：非马赛克、非海报/胶片的新墙型结构层。
+   画布尺寸与节点坐标由 renderer.js 计算，视觉全部交给外部主题 CSS。 */
+.wall-mascot {
+  display: none;
+}
+
+.constellation-wall {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  cursor: grab;
+  animation: wallIn 0.45s ease backwards;
+}
+.constellation-wall::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.constellation-wall.is-dragging {
+  cursor: grabbing;
+}
+.constellation-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  contain: layout paint;
+}
+.constellation-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.constellation-axis {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.constellation-node {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  appearance: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--cn-tilt, 0deg));
+  transform-origin: center;
+}
+.constellation-node .cn-play svg:nth-child(2) {
+  display: none;
+}
+.constellation-node.is-playing .cn-play svg:nth-child(1) {
+  display: none;
+}
+.constellation-node.is-playing .cn-play svg:nth-child(2) {
+  display: block;
+}
+body.playing .constellation-node.active .cn-play svg:nth-child(1) {
+  display: none;
+}
+body.playing .constellation-node.active .cn-play svg:nth-child(2) {
+  display: block;
+}
+body:not(.playing) .constellation-node .cn-play svg:nth-child(1) {
+  display: block;
+}
+body:not(.playing) .constellation-node .cn-play svg:nth-child(2) {
+  display: none;
 }
 
 /* 墙体本体：块模板墙，尺寸由 JS 按 12×8 块矩阵计算，相机 translate+scale 驱动平移缩放
