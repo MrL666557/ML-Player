@@ -475,8 +475,8 @@ body.lrc-fullscreen #top {
   border-radius: 999px;
   background: var(--glass);
   border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
-  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
 }
 
 #parse-bar > i {
@@ -576,8 +576,8 @@ body.lrc-fullscreen #top {
   overflow: hidden;
   background: var(--glass);
   border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
-  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
   box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3);
 }
 
@@ -648,8 +648,8 @@ body.lrc-fullscreen #top {
   border-radius: 14px;
   background: rgba(28, 28, 46, 0.86);
   border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
   z-index: 20;
 }
@@ -918,8 +918,8 @@ body.mosaic-mode #liked-list::-webkit-scrollbar {
   padding: 0 22px;
   gap: 16px;
   background: rgba(255, 255, 255, 0.08);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
   border-top: 1px solid var(--line);
   transition: all 0.34s ease-in-out;
 }
@@ -1129,8 +1129,8 @@ body.lyric-mode #top {
 
 body.lyric-mode #player {
   background: transparent;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
@@ -1145,8 +1145,8 @@ body.lyric-mode.player-hover #player {
     rgba(8, 10, 18, 0),
     rgba(8, 10, 18, 0.45)
   );
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 body.lyric-mode #lyric-page {
@@ -1249,7 +1249,6 @@ input[type="range"]:hover::-webkit-slider-thumb {
 .lyric-bg .fluid-blob {
   position: absolute;
   border-radius: 50%;
-  /* 歌词页私有流体层：提高不透明度、略收模糊半径，让光晕在深色底上清晰可见 */
   filter: blur(60px);
   opacity: 0.6;
   mix-blend-mode: screen;
@@ -1756,8 +1755,8 @@ input[type="range"]:hover::-webkit-slider-thumb {
   padding: 10px 6px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   opacity: 0;
   pointer-events: none;
@@ -1831,8 +1830,8 @@ body.lyric-mode.toolbar-show .lyric-toolbar {
   flex-direction: column;
   border-radius: 12px;
   background: rgba(20, 20, 25, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   overflow: hidden;
@@ -2534,6 +2533,7 @@ body.lrc-fullscreen #top .title-actions {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2603,8 +2603,8 @@ body.lrc-fullscreen #top .title-actions {
   border-radius: 14px;
   background: var(--glass);
   border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
-  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
   box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3);
 }
 
@@ -3804,9 +3804,7 @@ textarea.form-input {
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.62);
 }
 
 .modal-overlay.open {
@@ -3831,8 +3829,8 @@ textarea.form-input {
   border-radius: 18px;
   background: var(--modal-bg, rgba(24, 24, 38, 0.92));
   border: 1px solid var(--modal-border, var(--line));
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
-  backdrop-filter: blur(30px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
@@ -4743,7 +4741,7 @@ body.mosaic-mode.has-wall-bg .page {
   right: 0;
   width: 260px;
   background: rgba(30, 30, 35, 0.96);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 12px;
@@ -5094,8 +5092,8 @@ body.mosaic-mode.has-wall-bg .page {
   border-radius: 12px;
   background: var(--menu-bg, rgba(28, 28, 46, 0.95));
   border: 1px solid var(--modal-border, var(--line));
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
   display: none;
   flex-direction: column;
@@ -5182,8 +5180,8 @@ body.mosaic-mode.has-wall-bg .page {
   right: 24px;
   z-index: 200;
   background: var(--popup-bg, rgba(20, 20, 35, 0.85));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--modal-border, var(--line));
   border-radius: 16px;
   padding: 16px;
@@ -5421,8 +5419,7 @@ body.mosaic-mode.has-wall-bg .page {
   background: rgba(255, 255, 255, 0.2);
 }
 
-/* ===== 液态玻璃效果（默认开启） ===== */
-/* 由 JS 全局自动应用：扫描所有带 backdrop-filter: blur 的元素，插入折射滤镜 */
+/* ===== 毛玻璃统一由 backdrop-filter: blur 实现（已移除 SVG 折射滤镜） ===== */
 
 /* EQ 面板 */
 #eq-panel {
@@ -5917,8 +5914,8 @@ input[type="range"].eq-range::-webkit-slider-thumb {
 .ne-login-card {
   position: relative;
   background: var(--modal-bg, rgba(20, 20, 30, 0.95));
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--modal-border, rgba(255, 255, 255, 0.1));
   border-radius: 16px;
   padding: 32px 40px;
@@ -6035,9 +6032,7 @@ input[type="range"].eq-range::-webkit-slider-thumb {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(12, 12, 24, 0.7);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  background: rgba(12, 12, 24, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6171,8 +6166,8 @@ input[type="range"].eq-range::-webkit-slider-thumb {
   gap: 20px;
   padding: 12px 20px;
   background: rgba(20, 20, 30, 0.92);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
@@ -6747,8 +6742,8 @@ body:not(.playing) .constellation-node .cn-play svg:nth-child(2) {
 .poster-card.active .poster-play {
   opacity: 1;
   transform: translateY(0);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
 }
 
 #list.wall-switch-out,
@@ -7643,6 +7638,7 @@ body.leftbar-collapsed #app {
   inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding: 26px 26px 40px;
   display: flex;
   flex-direction: column;
@@ -8316,8 +8312,8 @@ body.float-mode #float-root {
   padding: 0 10px;
   border-radius: 12px 12px 0 0;
   background: rgba(18, 18, 28, 0.55);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
   opacity: 0;
   transition: opacity 0.25s ease;
   cursor: move;
@@ -9024,8 +9020,8 @@ body.vis-fade-out #lyric-lines {
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(26, 26, 40, 0.96);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -9320,18 +9316,15 @@ body.vis-tilt .tv-seg.tv-tilt {
   --beat-pulse: 0;
 }
 
-/* 三个光斑分别跟随低频 / 总电平 / 高频 */
+/* 三个光斑分别跟随低频 / 总电平 / 高频（仅用 opacity 驱动，避免逐帧重算大面积 blur） */
 .lyric-bg .blob-1 {
   opacity: calc(0.6 + var(--audio-bass, 0) * 0.28);
-  filter: blur(70px) brightness(calc(1 + var(--audio-bass, 0) * 0.35));
 }
 .lyric-bg .blob-2 {
   opacity: calc(0.6 + var(--audio-level, 0) * 0.28);
-  filter: blur(70px) brightness(calc(1 + var(--audio-level, 0) * 0.3));
 }
 .lyric-bg .blob-3 {
   opacity: calc(0.6 + var(--audio-treble, 0) * 0.3);
-  filter: blur(70px) brightness(calc(1 + var(--audio-treble, 0) * 0.4));
 }
 
 /* 节拍震动 */
@@ -9407,8 +9400,8 @@ body.pv-mode .lp-right {
   border-radius: 12px;
   background: rgba(24, 24, 36, 0.9);
   border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
   z-index: 30;
 }
@@ -9469,8 +9462,8 @@ body.pv-mode .lp-right {
   border-radius: 16px;
   background: rgba(22, 22, 34, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   z-index: 90;
   animation: ai-panel-in 0.2s ease;
@@ -10655,7 +10648,7 @@ body.vis-classic .cv-sub {
   background-image: var(--lyric-cover-image, none);
   background-size: cover;
   background-position: center;
-  filter: blur(64px) saturate(1.1);
+  filter: blur(40px) saturate(1.1);
   transform: scale(1.08);
   opacity: 0;
   transition: opacity 0.6s ease;
@@ -11880,7 +11873,7 @@ body.mv-open #top .tb-title {
   background-image: var(--mv-cover, none);
   background-size: cover;
   background-position: center;
-  filter: blur(64px) saturate(1.15);
+  filter: blur(40px) saturate(1.15);
   opacity: 0.4;
   transform: scale(1.08);
 }
@@ -12292,7 +12285,7 @@ body.vis-card #lyric-scroll { overflow: visible; }
   pointer-events: none;
   opacity: 0;
   transform: translateX(-50%) rotate(-1.6deg) translateY(-6px);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 #speed-egg.show {
@@ -12367,7 +12360,7 @@ body.vis-card #lyric-scroll { overflow: visible; }
   opacity: 0;
   pointer-events: none;
   text-align: center;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
   transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 #lyric-strike-sign .strike-emoji {
@@ -12531,8 +12524,8 @@ body.vis-card #lyric-scroll { overflow: visible; }
   padding: 0 12px 0 7px;
   border-radius: 12px;
   background: rgba(18, 18, 24, 0.58);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.13);
   color: #fff;
   cursor: pointer;
@@ -12658,8 +12651,8 @@ body.vis-card #lyric-scroll { overflow: visible; }
   padding: 18px 18px 14px;
   border-radius: 18px;
   background: rgba(24, 25, 31, 0.93);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.13);
   color: #fff;
   pointer-events: auto;
