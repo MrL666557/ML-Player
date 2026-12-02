@@ -12,36 +12,15 @@
     <title>ML Player</title>
     <link rel="stylesheet" href="css/all.min.css" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="netease-extra.css" />
+    <link
+      rel="stylesheet"
+      href="netease-extra.css"
+      media="print"
+      onload="this.media='all'"
+    />
   </head>
 
   <body data-ui="base">
-    <svg
-      width="0"
-      height="0"
-      style="position:absolute;left:-9999px;top:-9999px"
-      aria-hidden="true"
-    >
-      <defs>
-        <filter id="liquid-glass-filter">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.003"
-            numOctaves="1"
-            seed="7"
-            result="noise"
-          />
-          <feGaussianBlur in="noise" stdDeviation="1.2" result="map" />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="map"
-            scale="110"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-    </svg>
     <svg style="display:none" aria-hidden="true">
       <symbol id="ico-search" viewBox="0 0 512 512">
         <path

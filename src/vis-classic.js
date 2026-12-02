@@ -67,13 +67,11 @@ export class ClassicVisualizer extends BaseVisualizer {
 
       this.container.appendChild(block);
 
-      lineEl.animate(
-        [
-          { opacity: 0, transform: "translateY(16px)", filter: "blur(6px)" },
-          { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
-        ],
-        { duration: 480, easing: "cubic-bezier(.22,.61,.36,1)" },
-      );
+      // 只做透明度淡入，不做位移/模糊，去掉「吸附到位」的动作
+      lineEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 220,
+        easing: "ease",
+      });
       if (subEl) {
         subEl.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: 520,
@@ -84,14 +82,12 @@ export class ClassicVisualizer extends BaseVisualizer {
     };
 
     if (prev && line) {
-      // 旧句整体淡出上移，再换新句，避免生硬跳变
-      prev.animate(
-        [
-          { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
-          { opacity: 0, transform: "translateY(-14px)", filter: "blur(6px)" },
-        ],
-        { duration: 260, easing: "ease", fill: "forwards" },
-      ).onfinish = build;
+      // 旧句只淡出，不做上移，避免歌词有「被吸走」的位移感
+      prev.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 200,
+        easing: "ease",
+        fill: "forwards",
+      }).onfinish = build;
     } else {
       build();
     }

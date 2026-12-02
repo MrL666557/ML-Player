@@ -4162,6 +4162,9 @@ function startMosaicWordRaf(lineIndex) {
   const cur = allLyricLines[lineIndex];
   if (!cur || typeof cur.time !== "number") return;
   const curT = cur.time;
+  // 逐字填充 ~30fps 即可：60fps 每帧重写 clip-path / mask / transform 会持续加重重绘
+  let lastPaintAt = 0;
+  let lastRatioStep = -1;
 
   // 优先尝试词级时间戳（网易云 klyric）；找不到就降级到行级比例
   const words = currentKlyricLines
@@ -4194,6 +4197,11 @@ function startMosaicWordRaf(lineIndex) {
       stopMosaicWordRaf();
       return;
     }
+    const paintAt = performance.now();
+    if (paintAt - lastPaintAt < 32) {
+      mosaicWordRafId = requestAnimationFrame(tick);
+      return;
+    }
     const nowMs = getNowMs();
     let ratio;
 
@@ -4224,6 +4232,15 @@ function startMosaicWordRaf(lineIndex) {
       ratio = Math.max(0, Math.min(1, (nowMs - curT) / dur));
     }
 
+    // 量化到 0.5% 步进：比例没变化就不写样式，避免无效重绘
+    const step = Math.round(ratio * 200) / 200;
+    if (step === lastRatioStep) {
+      mosaicWordRafId = requestAnimationFrame(tick);
+      return;
+    }
+    lastRatioStep = step;
+    lastPaintAt = paintAt;
+
     const track = mosaicPanel?._lyricsTrack;
     if (!track) {
       stopMosaicWordRaf();
@@ -4238,10 +4255,13 @@ function startMosaicWordRaf(lineIndex) {
     if (lit) {
       // 用 clip-path 从右侧裁剪：reveal ratio*100% 从左侧开始
       // lit 层常驻 width:100%，文字与 dim 层居中对齐，裁剪才不会错位
-      lit.style.clipPath = `inset(0 ${(1 - ratio) * 100}% 0 0)`;
+      lit.style.clipPath = `inset(0 ${((1 - step) * 100).toFixed(2)}% 0 0)`;
     }
-    // 把 ratio 暴露给 CSS（超长行用它控制 dim 层左裁剪 + "…" 显隐）
-    activeRow.style.setProperty("--sung-ratio", ratio.toFixed(4));
+    // --sung-ratio 只有超长行（.overflowing）的 mask / clip / transform 用到；
+    // 普通行不写这个自定义属性，避免每帧让整行样式失效
+    if (activeRow.classList.contains("overflowing")) {
+      activeRow.style.setProperty("--sung-ratio", step.toFixed(4));
+    }
 
     mosaicWordRafId = requestAnimationFrame(tick);
   };
@@ -11078,7 +11098,7 @@ function renderCollectList() {
     );
     if (already) btn.classList.add("added");
     btn.innerHTML = `
-            <span class="collection-thumb lazy-cover" ${collection.cover ? `data-lazy="${collection.cover}"` : ""}></span>
+            <span class="collection-thumb lazy-cover" data-lazy-size="160" ${collection.cover ? `data-lazy="${collection.cover}"` : ""}></span>
             <span class="collect-item-info">
                 <span class="collect-item-title">${collection.title}</span>
                 <span class="collect-item-sub">${(collection.songs || []).length} 首${already ? " · 已收藏" : ""}</span>
@@ -11139,7 +11159,7 @@ function renderCollectionButtons(container, collections, className) {
     const btn = document.createElement("button");
     btn.className = `${className} ${collection.id === state.selectedCollectionId ? "active" : ""}`;
     btn.innerHTML = `
-            <span class="collection-thumb lazy-cover" ${collection.cover ? `data-lazy="${collection.cover}"` : ""}></span>
+            <span class="collection-thumb lazy-cover" data-lazy-size="160" ${collection.cover ? `data-lazy="${collection.cover}"` : ""}></span>
             <span class="collection-item-info">
                 <span class="collection-item-title">${collection.title}</span>
                 <span class="collection-item-sub">${(collection.songs || []).length} 首</span>
@@ -11181,7 +11201,7 @@ function renderSidePlaylists(collections = getCollections()) {
     const btn = document.createElement("button");
     btn.className = `side-playlist-btn ${collection.id === state.selectedCollectionId ? "active" : ""}`;
     const thumb = collection.cover
-      ? `<span class="side-playlist-thumb lazy-cover" data-lazy="${collection.cover}"></span>`
+      ? `<span class="side-playlist-thumb lazy-cover" data-lazy-size="60" data-lazy="${collection.cover}"></span>`
       : `<span class="side-playlist-thumb no-cover"><svg class="icon"><use href="#ico-music"/></svg></span>`;
     const count = (collection.songs || []).length;
     btn.innerHTML = `${thumb}<span class="side-playlist-label">${collection.title}</span><span class="ne-playlist-count">${count}</span><span class="side-playlist-del" title="删除歌单"><svg class="icon"><use href="#ico-xmark"/></svg></span>`;
@@ -11249,7 +11269,7 @@ function renderNeSidePlaylists(playlists) {
     const btn = document.createElement("button");
     btn.className = "side-playlist-btn ne-playlist-btn";
     const thumb = pl.cover
-      ? `<span class="side-playlist-thumb lazy-cover" data-lazy="${pl.cover}"></span>`
+      ? `<span class="side-playlist-thumb lazy-cover" data-lazy-size="60" data-lazy="${pl.cover}"></span>`
       : `<span class="side-playlist-thumb no-cover"><svg class="icon"><use href="#ico-music"/></svg></span>`;
     btn.innerHTML = `${thumb}<span class="side-playlist-label">${pl.name}</span><span class="ne-playlist-count">${pl.trackCount}</span>`;
     btn.addEventListener("click", () => {
@@ -16478,8 +16498,6 @@ function closeLyricPage() {
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
-  const player = document.getElementById("player");
-  if (player) applyLiquidGlassToElement(player);
 }
 
 // riser / scatter 样式：进入歌词页自动开启可视化，退出可视化 / 歌词页仅关闭可视化
@@ -16548,9 +16566,12 @@ function activateLyricPage() {
   syncLyricClockNow();
   resumeCurrentLyricVisualizer();
   recenterLyric();
-  // 进入歌词页：移除播放栏的液态玻璃（blur(0)+折射会花屏卡顿）
-  const player = document.getElementById("player");
-  if (player) removeLiquidGlassFromElement(player);
+  // 自定义字体只服务歌词页：进入歌词页再加载，避免启动时下载大字体文件
+  if (getStoredLrcFont() === CUSTOM_FONT_TOKEN && !customFontLoaded) {
+    loadCustomFont().then(() => {
+      if (getStoredLrcFont() === CUSTOM_FONT_TOKEN) applyLrcFont(CUSTOM_FONT_TOKEN);
+    });
+  }
   beginAiPvScatterPreview();
   enterLyricPageVisual();
   syncPvRunning();
@@ -17387,6 +17408,7 @@ async function loadCustomFont() {
       CUSTOM_FONT_FAMILY,
       `url(${convertFileSrc(path)})`,
     );
+    face.display = "swap";
     await face.load();
     if (customFontFace) document.fonts.delete(customFontFace);
     document.fonts.add(face);
@@ -18087,10 +18109,13 @@ applyLrcFont(getStoredLrcFont());
 applyLrcSize(getStoredLrcSize());
 updateLrcFontNameDisplay();
 updateCustomFontUI();
-// 自定义字体是异步加载的，加载完成后再套用一次
-loadCustomFont().then(() => {
-  if (getStoredLrcFont() === CUSTOM_FONT_TOKEN) applyLrcFont(CUSTOM_FONT_TOKEN);
-});
+// 悬浮歌词窗没有独立的歌词页入口，启动时就加载自定义字体
+if (IS_FLOAT_WINDOW) {
+  loadCustomFont().then(() => {
+    if (getStoredLrcFont() === CUSTOM_FONT_TOKEN)
+      applyLrcFont(CUSTOM_FONT_TOKEN);
+  });
+}
 
 // 歌词页模式下，鼠标靠近底部弹出播放栏
 const $hoverZone = document.getElementById("player-hover-zone");
@@ -19352,7 +19377,9 @@ const lazyObserver =
               const el = entry.target;
               const src = el.dataset.lazy;
               if (src) {
-                el.style.backgroundImage = `url('${src}')`;
+                const size = el.dataset.lazySize;
+                const url = size ? mosaicPicUrl(src, Number(size)) : src;
+                el.style.backgroundImage = `url('${url}')`;
                 el.classList.add("lazy-loaded");
                 delete el.dataset.lazy;
               }
@@ -19368,7 +19395,10 @@ function lazyObserve(el) {
   if (!lazyObserver) {
     // 不支持时直接加载
     const src = el.dataset.lazy;
-    if (src) el.style.backgroundImage = `url('${src}')`;
+    if (src) {
+      const size = el.dataset.lazySize;
+      el.style.backgroundImage = `url('${size ? mosaicPicUrl(src, Number(size)) : src}')`;
+    }
     return;
   }
   lazyObserver.observe(el);
@@ -19801,7 +19831,7 @@ function renderBatchCollectList() {
     const item = document.createElement("div");
     item.className = "collect-item";
     const thumb = col.cover
-      ? `<span class="collect-thumb lazy-cover" data-lazy="${col.cover}"></span>`
+      ? `<span class="collect-thumb lazy-cover" data-lazy-size="160" data-lazy="${col.cover}"></span>`
       : `<span class="collect-thumb no-cover"><svg class="icon"><use href="#ico-music"/></svg></span>`;
     item.innerHTML = `
             ${thumb}
@@ -20131,20 +20161,6 @@ if ($downloadLrcCheck) {
   });
 }
 
-// 音乐墙模式下这些容器必须完全透明，清理液态玻璃写入的内联样式
-function clearMosaicGlass() {
-  document
-    .querySelectorAll(
-      "#playlist-area, #page-liked .page-panel, #leftbar, #top .title-action",
-    )
-    .forEach((el) => {
-      el.style.backdropFilter = "";
-      el.style.webkitBackdropFilter = "";
-      el.style.boxShadow = "";
-      el.style.outline = "";
-    });
-}
-
 // ================= 音乐墙模式开关 =================
 const $mosaicCheck = document.getElementById("mosaic-check");
 const $wallStyleSelect = document.getElementById("wall-style-select");
@@ -20308,11 +20324,6 @@ if ($mosaicCheck) {
     });
     applyStoredBackground();
     document.body.classList.remove("player-hover");
-    if (on) {
-      clearMosaicGlass();
-    } else if (document.body.classList.contains("liquid-glass-on")) {
-      applyLiquidGlassAll();
-    }
     renderList();
     if ($likedList?.closest(".page.active")) renderLiked();
     tip(on ? "已开启音乐墙模式" : "已关闭音乐墙模式", "ok");
@@ -20961,129 +20972,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ================= 液态玻璃效果（默认开启） =================
-const LIQUID_GLASS_FILTER = "url(#liquid-glass-filter)";
-
-// 跳过这些元素（不需要液态玻璃，或有特殊处理）
-const LIQUID_GLASS_SKIP = new Set([
-  "modal-overlay",
-  "drag-overlay",
-  "player-hover-zone",
-  "lyric-page",
-]);
-
-// 这些子树里都是高频重建的大量节点（逐字歌词、音乐墙卡片、各类歌曲/歌单列表），整棵跳过。
-// 列表容器/列表行尤其不能套 SVG 折射滤镜：长列表滚动时每帧重算，帧率会直接崩掉。
-const LIQUID_GLASS_SKIP_SUBTREE =
-  "#lyric-lines, .mosaic-wall, #list, .content-song-list, .song, " +
-  "#history-list, #playlist-area";
-
-function glassBackdropOf(style) {
-  const bf = style.backdropFilter || style.webkitBackdropFilter || "";
-  return bf.includes("blur") && bf !== "blur(0px)" && bf !== "blur(0)" ? bf : "";
-}
-
-function applyLiquidGlassToElement(el) {
-  if (LIQUID_GLASS_SKIP.has(el.id)) return;
-  if (el.closest("#modal-plugin-settings, #modal-plugin-log")) return;
-  const bf = glassBackdropOf(getComputedStyle(el));
-  if (!bf) return;
-  const newBf = bf.replace(
-    /blur\([^)]+\)/,
-    `blur(10px) ${LIQUID_GLASS_FILTER}`,
-  );
-  el.style.backdropFilter = newBf;
-  el.style.webkitBackdropFilter = newBf;
-  el.style.outline = "1px solid rgba(255, 255, 255, 0.35)";
-  el.style.outlineOffset = "-1px";
-  el.style.boxShadow =
-    (el.style.boxShadow ? el.style.boxShadow + ", " : "") +
-    "inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.18), inset 6px 6px 16px rgba(255, 255, 255, 0.12)";
-}
-
-function removeLiquidGlassFromElement(el) {
-  if (LIQUID_GLASS_SKIP.has(el.id)) return;
-  el.style.backdropFilter = "";
-  el.style.webkitBackdropFilter = "";
-  el.style.outline = "";
-  el.style.outlineOffset = "";
-  el.style.boxShadow = "";
-}
-
-function applyLiquidGlassAll(root = document.body) {
-  const all = root.querySelectorAll("*");
-  for (const el of all) {
-    if (el.closest(LIQUID_GLASS_SKIP_SUBTREE)) continue;
-    applyLiquidGlassToElement(el);
-  }
-}
-
-function removeLiquidGlassAll(root = document.body) {
-  const all = root.querySelectorAll("*");
-  for (const el of all) {
-    if (el.closest(LIQUID_GLASS_SKIP_SUBTREE)) continue;
-    removeLiquidGlassFromElement(el);
-  }
-}
-
-// 观察 DOM 变化，动态添加的元素也自动应用
-// 注意：歌词页逐字节点、音乐墙卡片都是成百上千个高频重建的节点，
-// 逐个 getComputedStyle 扫一遍会直接卡死主线程，因此整棵子树跳过。
-let liquidGlassObserver = null;
-let liquidGlassPending = [];
-let liquidGlassRaf = 0;
-function flushLiquidGlass() {
-  liquidGlassRaf = 0;
-  const nodes = liquidGlassPending;
-  liquidGlassPending = [];
-  for (const node of nodes) {
-    if (node.isConnected) applyLiquidGlassAll(node);
-  }
-}
-function startLiquidGlassObserver() {
-  if (liquidGlassObserver) return;
-  liquidGlassObserver = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      for (const node of m.addedNodes) {
-        if (node.nodeType !== 1) continue;
-        if (node.closest && node.closest(LIQUID_GLASS_SKIP_SUBTREE)) continue;
-        liquidGlassPending.push(node);
-      }
-    }
-    // 合并到下一帧统一处理，避免一次批量插入触发多次全量扫描
-    if (liquidGlassPending.length && !liquidGlassRaf) {
-      liquidGlassRaf = requestAnimationFrame(flushLiquidGlass);
-    }
-  });
-  liquidGlassObserver.observe(document.body, {
-    childList: true,
-    subtree: true,
-  });
-}
-
-function stopLiquidGlassObserver() {
-  if (liquidGlassObserver) {
-    liquidGlassObserver.disconnect();
-    liquidGlassObserver = null;
-  }
-  liquidGlassPending = [];
-  if (liquidGlassRaf) {
-    cancelAnimationFrame(liquidGlassRaf);
-    liquidGlassRaf = 0;
-  }
-}
-
-function applyLiquidGlass(enabled) {
-  if (enabled) {
-    document.body.classList.add("liquid-glass-on");
-    applyLiquidGlassAll();
-    startLiquidGlassObserver();
-  } else {
-    document.body.classList.remove("liquid-glass-on");
-    stopLiquidGlassObserver();
-    removeLiquidGlassAll();
-  }
-}
 
 function wireNewFeatures() {
   const langSelect = document.getElementById("app-language-select");
@@ -21260,7 +21148,6 @@ if (!IS_PV_WALL && !IS_FLOAT_WINDOW) ponderOnFirstRun();
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      applyLiquidGlass(true);
       updateNoSongClass();
     });
   });

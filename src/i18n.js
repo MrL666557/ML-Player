@@ -84,7 +84,6 @@ const EN = {
   "清空数据库": "Clear database",
   "资料库索引": "Library index",
   "暂无播放": "Nothing playing",
-  "粘贴链接解析后播放": "Paste a link to start",
   "上一首": "Previous",
   "下一首": "Next",
   "播放/暂停": "Play / pause",
