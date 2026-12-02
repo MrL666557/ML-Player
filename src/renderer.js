@@ -1932,6 +1932,7 @@ let discoverRecommendCache = null;
 let discoverToplistCache = null;
 const $likedList = document.getElementById("liked-list");
 const $likedEmpty = document.getElementById("liked-empty");
+const $likedPage = document.getElementById("page-liked");
 const $likedCount = document.getElementById("liked-count");
 const $collectionName = document.getElementById("collection-name");
 const $collectionDesc = document.getElementById("collection-desc");
@@ -10913,6 +10914,7 @@ function toggleLike(song) {
 function renderLiked() {
   const liked = getLiked();
   $likedCount.textContent = `${liked.length} 首`;
+  $likedPage.classList.toggle("liked-empty-state", liked.length === 0);
   $likedEmpty.style.display = liked.length ? "none" : "flex";
   cancelWallCenter($likedList.querySelector(".poster-wall"));
   cancelWallCenter($likedList.querySelector(".film-wall"));
