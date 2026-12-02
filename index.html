@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="./icon.png" type="image/png">
+<title>ML Player — Lighter. Faster. Louder.</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --accent: #6366f1;
+    --accent-glow: rgba(99, 102, 241, 0.4);
+    --txt: #f4f4ff;
+    --txt-dim: rgba(255, 255, 255, 0.5);
+    --txt-faint: rgba(255, 255, 255, 0.3);
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-strong: rgba(255, 255, 255, 0.12);
+    --line: rgba(255, 255, 255, 0.1);
+    --line-bright: rgba(255, 255, 255, 0.2);
+}
+
+html, body {
+    user-select: none;
+    height: 100%;
+    overflow-x: hidden;
+    background: #060810;
+    color: var(--txt);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 流体背景 ===== */
+#fluid-bg {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    background: #080b14;
+}
+
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.6;
+    mix-blend-mode: screen;
+}
+.blob-1 { width: 50vw; height: 50vw; top: -10vw; left: -8vw; background: #6366f1; animation: f1 20s ease-in-out infinite; }
+.blob-2 { width: 45vw; height: 45vw; top: 20vh; right: -12vw; background: #3b82f6; animation: f2 24s ease-in-out infinite; }
+.blob-3 { width: 40vw; height: 40vw; bottom: -10vw; left: 25vw; background: #06b6d4; animation: f3 22s ease-in-out infinite; }
+.blob-4 { width: 30vw; height: 30vw; bottom: 15vh; right: 15vw; background: #14b8a6; opacity: 0.4; animation: f4 26s ease-in-out infinite; }
+
+@keyframes f1 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(6vw,4vw) scale(1.1)} 66%{transform:translate(3vw,8vw) scale(.95)} }
+@keyframes f2 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(-5vw,6vw) scale(1.05)} 66%{transform:translate(-7vw,-3vw) scale(1.1)} }
+@keyframes f3 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(5vw,-6vw) scale(1.1)} 66%{transform:translate(-3vw,-5vw) scale(.9)} }
+@keyframes f4 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(-6vw,-4vw) scale(1.05)} 66%{transform:translate(5vw,-6vw) scale(1.1)} }
+
+/* 噪点叠层 */
+#noise {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ===== 主容器 ===== */
+.wrap {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== 顶部栏 ===== */
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 48px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.logo-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), #06b6d4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.nav-links {
+    display: flex;
+    gap: 32px;
+    font-size: 0.82rem;
+}
+
+.nav-links a {
+    color: var(--txt-dim);
+    text-decoration: none;
+    transition: color 0.2s;
+    letter-spacing: 0.5px;
+}
+.nav-links a:hover { color: var(--txt); }
+
+/* ===== Hero ===== */
+.hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 48px 80px;
+    text-align: center;
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 100px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 0.75rem;
+    color: var(--txt-dim);
+    letter-spacing: 1px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.8s ease both;
+}
+
+.tag-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #28d8a3;
+    box-shadow: 0 0 8px #28d8a3;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+h1 {
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.8s ease 0.1s both;
+}
+
+h1 .gradient {
+    background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+h1 .thin {
+    font-weight: 200;
+    color: var(--txt-dim);
+}
+
+.subtitle {
+    font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+    color: var(--txt-dim);
+    max-width: 540px;
+    line-height: 1.7;
+    margin-bottom: 48px;
+    animation: fadeUp 0.8s ease 0.2s both;
+}
+
+.cta-row {
+    display: flex;
+    gap: 16px;
+    animation: fadeUp 0.8s ease 0.3s both;
+}
+
+.btn {
+    padding: 14px 32px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.25s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 24px var(--accent-glow);
+}
+.btn-primary:hover {
+    background: #4f46e5;
+    box-shadow: 0 6px 32px var(--accent-glow);
+    transform: translateY(-2px);
+}
+
+.btn-ghost {
+    background: var(--glass);
+    color: var(--txt);
+    border: 1px solid var(--line-bright);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+.btn-ghost:hover {
+    background: var(--glass-strong);
+    border-color: rgba(255,255,255,0.35);
+}
+
+/* ===== 特性卡片 ===== */
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    max-width: 960px;
+    margin: 0 auto 80px;
+    padding: 0 48px;
+    animation: fadeUp 0.8s ease 0.4s both;
+}
+
+.card {
+    padding: 28px;
+    border-radius: 20px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+}
+
+.card:hover {
+    background: var(--glass-strong);
+    border-color: var(--line-bright);
+    transform: translateY(-4px);
+}
+
+.card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    font-size: 1.2rem;
+}
+
+.card-icon.purple { background: rgba(127, 92, 255, 0.15); }
+.card-icon.pink { background: rgba(236, 72, 153, 0.15); }
+.card-icon.cyan { background: rgba(6, 182, 212, 0.15); }
+.card-icon.amber { background: rgba(245, 158, 11, 0.15); }
+.card-icon.green { background: rgba(40, 216, 163, 0.15); }
+.card-icon.indigo { background: rgba(99, 102, 241, 0.15); }
+
+.card h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.card p {
+    font-size: 0.82rem;
+    color: var(--txt-dim);
+    line-height: 1.6;
+}
+
+/* ===== 技术栈 ===== */
+.stack {
+    max-width: 960px;
+    margin: 0 auto 80px;
+    padding: 0 48px;
+    text-align: center;
+}
+
+.stack-label {
+    font-size: 0.72rem;
+    color: var(--txt-faint);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.chip {
+    padding: 8px 18px;
+    border-radius: 100px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    font-size: 0.78rem;
+    color: var(--txt-dim);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: all 0.2s;
+}
+.chip:hover {
+    color: var(--txt);
+    border-color: var(--line-bright);
+}
+
+/* ===== 底部 ===== */
+.footer {
+    text-align: center;
+    padding: 32px 48px 40px;
+    font-size: 0.75rem;
+    color: var(--txt-faint);
+    letter-spacing: 0.5px;
+}
+
+.footer a {
+    color: var(--txt-dim);
+    text-decoration: none;
+}
+.footer a:hover { color: var(--txt); }
+
+.footer-divider {
+    width: 40px;
+    height: 1px;
+    background: var(--line);
+    margin: 0 auto 20px;
+}
+
+/* ===== 动画 ===== */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 响应式 */
+@media (max-width: 640px) {
+    .topbar { padding: 20px 24px; }
+    .nav-links { display: none; }
+    .hero { padding: 20px 24px 60px; }
+    .features { padding: 0 24px; }
+    .stack { padding: 0 24px; }
+    .cta-row { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="fluid-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="blob blob-4"></div>
+</div>
+<div id="noise"></div>
+
+<div class="wrap">
+
+    <nav class="topbar">
+        <div class="logo">
+            <div class="logo-mark" style="background-image: url(./icon.png);background-position: center;background-size: cover;background-repeat: no-repeat;width: 40px;height: 40px;"></div>
+            <span>ML Player</span>
+        </div>
+        <div class="nav-links">
+            <a href="#features">特性</a>
+            <a href="#stack">技术栈</a>
+            <a href="https://gitee.com/mrliu-code/ml-player">Gitee</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="tag">
+            <span class="tag-dot"></span>
+            v1.0.3 · Tauri 2.0
+        </div>
+        <h1>
+            <span class="gradient">Lighter.</span><br>
+            <span class="thin">Faster.</span> <span class="gradient">Louder.</span>
+        </h1>
+        <p class="subtitle">
+            基于 Tauri 2.0 与 Rust 构建的轻量桌面音乐播放器。<br>
+            在线播放、本地音乐播放、高质量界面、超小的内存占用、极速启动、音乐快速效应
+        </p>
+        <div class="cta-row">
+            <a href="https://gitee.com/mrl567/ml-player/releases" class="btn btn-primary">下载体验</a>
+            <a href="https://gitee.com/mrl567/ml-player" class="btn btn-ghost">查看源码</a>
+        </div>
+    </section>
+
+    <section class="features" id="features">
+        <div class="card">
+            <div class="card-icon purple"><i class="fa-solid fa-music"></i></div>
+            <h3>在线播放</h3>
+            <p>解析分享链接或搜索歌曲，在线播放、歌词同步、一键下载。</p>
+        </div>
+        <div class="card">
+            <div class="card-icon pink"><i class="fa-solid fa-folder-open"></i></div>
+            <h3>本地文件夹扫描</h3>
+            <p>打开文件夹自动加载全部音频，支持 MP3/FLAC/WAV/OGG/M4A 等格式。</p>
+        </div>
+        <div class="card">
+            <div class="card-icon cyan"><i class="fa-solid fa-image"></i></div>
+            <h3>智能封面识别</h3>
+            <p>同名图片、文件夹级封面、MP3 内嵌 ID3 APIC —— 三级回退，自动提取。</p>
+        </div>
+        <div class="card">
+            <div class="card-icon amber"><i class="fa-solid fa-file-lines"></i></div>
+            <h3>歌词自动匹配</h3>
+            <p>扫描同名 .lrc 歌词文件，逐行高亮同步播放。</p>
+        </div>
+        <div class="card">
+            <div class="card-icon green"><i class="fa-solid fa-droplet"></i></div>
+            <h3>液态玻璃界面</h3>
+            <p>流体渐变背景、封面主色提取、毛玻璃卡片、无边框圆角窗口。</p>
+        </div>
+        <div class="card">
+            <div class="card-icon indigo"><i class="fa-solid fa-bolt"></i></div>
+            <h3>Rust 驱动</h3>
+            <p>后端全部 Rust 实现，原生性能。HTTP 代理、ID3 读写、文件操作一手包办。</p>
+        </div>
+    </section>
+
+    <section class="stack" id="stack">
+        <div class="stack-label">Built With</div>
+        <div class="chips">
+            <span class="chip">Tauri 2.0</span>
+            <span class="chip">Rust</span>
+            <span class="chip">Vanilla JS</span>
+
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="footer-divider"></div>
+        ML Player · MIT License · by Mr.liu<br>
+        <a href="https://gitee.com/mrliu-code/ml-player">Gitee</a>
+    </footer>
+
+</div>
+
+</body>
+</html>

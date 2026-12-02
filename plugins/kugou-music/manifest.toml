@@ -1,0 +1,29 @@
+[package]
+id = "com.ml.kugou"
+name = "酷狗音乐"
+version = "0.1.0"
+authors = ["ML-Player"]
+description = "酷狗音乐音源"
+api_version = 1
+requires_player = ">=1.4.0"
+
+[module]
+path = "plugin.wasm"
+keep_alive = true
+
+[permissions]
+music_provider = true
+network = [
+  "mobilecdn.kugou.com",
+  "m.kugou.com",
+  "lyrics.kugou.com",
+  "login-user.kugou.com",
+  "kugouvip.kugou.com",
+  "gateway.kugou.com",
+  "trackercdn.kugou.com",
+  "wwwapi.kugou.com",
+]
+
+[provider]
+id = "kg"
+name = "酷狗音乐"

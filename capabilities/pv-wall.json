@@ -1,0 +1,11 @@
+{
+  "identifier": "pv-wall",
+  "description": "Capabilities for the desktop PV wallpaper window",
+  "windows": ["pv-wall"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:event:allow-listen",
+    "core:event:allow-emit"
+  ]
+}

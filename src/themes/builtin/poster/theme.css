@@ -1,0 +1,1838 @@
+/* poster主题皮肤：从 styles.css 提取，只在 body[data-ui="poster"] 下生效。
+   外部同名主题可覆盖这些规则；不要在这里写全局选择器。 */
+
+body[data-ui="poster"] {
+  --accent: #d9c7a4;
+  --accent2: #f6ecd8;
+  --glass: rgba(20, 19, 17, 0.74);
+  --glass-strong: rgba(26, 24, 21, 0.9);
+  --line: rgba(226, 214, 192, 0.14);
+  --line-bright: rgba(226, 214, 192, 0.28);
+  --txt: #f2eadc;
+  --txt-dim: rgba(242, 234, 220, 0.54);
+  --txt-faint: rgba(242, 234, 220, 0.34);
+  --radius: 0px;
+  --popup-bg: #14120f;
+  --modal-bg: #161411;
+  --modal-border: rgba(226, 214, 192, 0.18);
+  --menu-bg: #12110f;
+  --frame-line: rgba(226, 214, 192, 0.34);
+  --frame-cool: rgba(126, 151, 146, 0.2);
+  --frame-perf: repeating-linear-gradient(
+    90deg,
+    rgba(226, 214, 192, 0.13) 0 1px,
+    transparent 1px 22px
+  );
+  --cinema-bg:
+    radial-gradient(
+      ellipse at 6% -10%,
+      rgba(239, 227, 205, 0.18),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 98% 16%,
+      rgba(126, 151, 146, 0.12),
+      transparent 44%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0 46%,
+      rgba(239, 227, 205, 0.018) 47%,
+      transparent 48%,
+      transparent 52%,
+      rgba(0, 0, 0, 0.03) 53%,
+      transparent 54%
+    ),
+    linear-gradient(135deg, #1b1915 0%, #121316 52%, #0b0c0e 100%);
+  --cinema-panel:
+    radial-gradient(
+      ellipse at 50% -18%,
+      rgba(239, 227, 205, 0.08),
+      transparent 54%
+    ),
+    linear-gradient(
+      155deg,
+      rgba(29, 27, 23, 0.97),
+      rgba(13, 13, 14, 0.98)
+    );
+  background: #070809;
+}
+
+body[data-ui="poster"] #bg,
+body[data-ui="poster"]:not(.lyric-mode) #bg-fluid,
+body[data-ui="poster"] #leftbar,
+body[data-ui="poster"] #player,
+body[data-ui="poster"] .poster-wall {
+  background-color: #0b0c0d;
+  background-image: var(--cinema-bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body[data-ui="poster"]:not(.lyric-mode) #bg-fluid {
+  --fluid-bg: #0d0e10;
+  --fluid-1: #d9c7a4;
+  --fluid-2: #7e9792;
+  --fluid-3: #a96a55;
+  --fluid-4: #efe3cd;
+}
+
+body[data-ui="poster"]:not(.lyric-mode) #bg-fluid .fluid-blob {
+  opacity: 0.2;
+  filter: blur(105px);
+}
+
+body[data-ui="poster"]:not(.lyric-mode) #top {
+  background-image: linear-gradient(
+    180deg,
+    rgba(7, 8, 9, 0.76),
+    rgba(7, 8, 9, 0.16) 64%,
+    transparent
+  );
+}
+
+body[data-ui="poster"] .tb-title {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+  letter-spacing: 0.1em;
+}
+
+body[data-ui="poster"] .title-action {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.035);
+  color: rgba(242, 234, 220, 0.68);
+}
+
+body[data-ui="poster"] .title-action:hover {
+  border-color: rgba(226, 214, 192, 0.28);
+  background: rgba(217, 199, 164, 0.08);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .home-scroll {
+  counter-reset: poster-section;
+  scrollbar-color: rgba(226, 214, 192, 0.18) transparent;
+}
+
+body[data-ui="poster"] .home-scroll::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.18);
+}
+
+body[data-ui="poster"] .home-greet h1 {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+  letter-spacing: 0.03em;
+}
+
+body[data-ui="poster"] .home-greet h1::before {
+  content: "POSTER LIBRARY / PRINT ROOM";
+  display: block;
+  margin-bottom: 8px;
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: rgba(226, 214, 192, 0.38);
+}
+
+body[data-ui="poster"] .home-greet p,
+body[data-ui="poster"] .home-date {
+  color: rgba(242, 234, 220, 0.44);
+}
+
+body[data-ui="poster"] .home-date {
+  font-family: Consolas, "SFMono-Regular", monospace;
+  letter-spacing: 0.05em;
+}
+
+body[data-ui="poster"] .home-section {
+  counter-increment: poster-section;
+}
+
+body[data-ui="poster"] .home-section-head h2 {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+}
+
+body[data-ui="poster"] .home-section-head h2::before {
+  content: "PL. " counter(poster-section, decimal-leading-zero);
+  flex-shrink: 0;
+  padding: 2px 5px;
+  border: 1px solid rgba(226, 214, 192, 0.16);
+  border-radius: 0;
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(226, 214, 192, 0.54);
+}
+
+body[data-ui="poster"] .home-section-head h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(226, 214, 192, 0.16),
+    transparent
+  );
+}
+
+body[data-ui="poster"] .home-link-btn,
+body[data-ui="poster"] .home-icon-btn {
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: rgba(226, 214, 192, 0.52);
+}
+
+body[data-ui="poster"] .home-link-btn:hover,
+body[data-ui="poster"] .home-icon-btn:hover {
+  border-color: rgba(226, 214, 192, 0.18);
+  background: rgba(217, 199, 164, 0.07);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .home-carousel {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: #0d0d0e;
+  box-shadow:
+    inset 0 1px 0 rgba(239, 227, 205, 0.035),
+    0 18px 44px rgba(0, 0, 0, 0.38);
+}
+
+body[data-ui="poster"] .home-carousel::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.55;
+  border: 1px solid rgba(226, 214, 192, 0.08);
+}
+
+body[data-ui="poster"] .home-slide::after {
+  background: radial-gradient(
+    circle at 82% 12%,
+    rgba(239, 227, 205, 0.1),
+    transparent 58%
+  );
+}
+
+body[data-ui="poster"] .home-slide-tag {
+  border: 1px solid rgba(226, 214, 192, 0.16);
+  border-radius: 0;
+  background: rgba(217, 199, 164, 0.07);
+  color: rgba(242, 234, 220, 0.72);
+  font-family: Consolas, "SFMono-Regular", monospace;
+  letter-spacing: 0.08em;
+}
+
+body[data-ui="poster"] .home-slide p {
+  color: rgba(242, 234, 220, 0.62);
+}
+
+body[data-ui="poster"] .home-dot {
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.24);
+}
+
+body[data-ui="poster"] .home-dot.active {
+  background: #d9c7a4;
+  box-shadow: 0 0 8px rgba(217, 199, 164, 0.28);
+}
+
+body[data-ui="poster"] .home-recent-cover,
+body[data-ui="poster"] .home-pl-cover {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background-color: #0d0d0e;
+  box-shadow:
+    0 0 0 2px #0d0d0e,
+    0 0 0 3px rgba(226, 214, 192, 0.05);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+body[data-ui="poster"] .home-recent-card:hover .home-recent-cover,
+body[data-ui="poster"] .home-pl-card:hover .home-pl-cover {
+  border-color: rgba(226, 214, 192, 0.28);
+  box-shadow:
+    0 0 0 2px #0d0d0e,
+    0 0 0 3px rgba(217, 199, 164, 0.18),
+    0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+body[data-ui="poster"] .home-recent-cover::after {
+  color: #d9c7a4;
+  background: rgba(7, 8, 9, 0.62);
+}
+
+body[data-ui="poster"] .home-recent-name,
+body[data-ui="poster"] .home-pl-name {
+  color: #f4ecd9;
+}
+
+body[data-ui="poster"] .home-recent-artist,
+body[data-ui="poster"] .home-pl-sub,
+body[data-ui="poster"] .home-empty-tip {
+  color: rgba(242, 234, 220, 0.42);
+}
+
+body[data-ui="poster"] .home-stat,
+body[data-ui="poster"] .listen-summary-card,
+body[data-ui="poster"] .listen-panel {
+  border: 1px solid rgba(226, 214, 192, 0.09);
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: blur(10px);
+}
+
+body[data-ui="poster"] .home-stat strong,
+body[data-ui="poster"] .listen-summary-card strong {
+  color: #f0e4cf;
+}
+
+body[data-ui="poster"] .home-stat span,
+body[data-ui="poster"] .listen-summary-card span {
+  color: rgba(242, 234, 220, 0.42);
+}
+
+body[data-ui="poster"] .listen-bar-track {
+  border-radius: 0;
+  background: rgba(217, 199, 164, 0.05);
+}
+
+body[data-ui="poster"] .listen-bar {
+  border-radius: 0;
+  background: linear-gradient(180deg, #d9c7a4, rgba(217, 199, 164, 0.22));
+}
+
+body[data-ui="poster"] .home-pl-row,
+body[data-ui="poster"] #home-daily-row {
+  scrollbar-color: rgba(226, 214, 192, 0.18) transparent;
+}
+
+body[data-ui="poster"] .home-pl-row::-webkit-scrollbar-thumb,
+body[data-ui="poster"] #home-daily-row::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.18);
+}
+
+body[data-ui="poster"] .page-panel,
+body[data-ui="poster"] .collections-layout {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-radius: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% -20%,
+      rgba(239, 227, 205, 0.03),
+      transparent 46%
+    ),
+    rgba(13, 13, 14, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 227, 205, 0.03),
+    0 18px 52px rgba(0, 0, 0, 0.42);
+}
+
+body[data-ui="poster"] .page-head {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.09);
+}
+
+body[data-ui="poster"] .page-head h2,
+body[data-ui="poster"] .collection-meta h2 {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+}
+
+body[data-ui="poster"] #parse-bar {
+  border: 1px solid rgba(226, 214, 192, 0.14);
+  border-radius: 0;
+  background: rgba(13, 13, 14, 0.74);
+}
+
+body[data-ui="poster"] #input {
+  color: #f2eadc;
+}
+
+body[data-ui="poster"] #parse-btn {
+  border: 1px solid #d9c7a4;
+  border-radius: 0;
+  background: #d9c7a4;
+  color: #111210;
+}
+
+body[data-ui="poster"] #playlist-area {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-radius: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% -20%,
+      rgba(239, 227, 205, 0.03),
+      transparent 46%
+    ),
+    rgba(13, 13, 14, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 227, 205, 0.03),
+    0 18px 52px rgba(0, 0, 0, 0.42);
+}
+
+body[data-ui="poster"] #playlist-head {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.1);
+  background: rgba(226, 214, 192, 0.012);
+}
+
+body[data-ui="poster"] .ph-left {
+  color: #f4ecd9;
+  letter-spacing: 0.08em;
+}
+
+body[data-ui="poster"] .ph-left i {
+  color: #d9c7a4;
+}
+
+body[data-ui="poster"] .song {
+  border: 1px solid transparent;
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .song:hover {
+  border-color: rgba(226, 214, 192, 0.08);
+  background: rgba(226, 214, 192, 0.035);
+}
+
+body[data-ui="poster"] .song.active {
+  border-color: rgba(226, 214, 192, 0.2);
+  background: rgba(217, 199, 164, 0.08);
+}
+
+body[data-ui="poster"] .song .idx {
+  font-family: Consolas, "SFMono-Regular", monospace;
+  color: rgba(226, 214, 192, 0.34);
+}
+
+body[data-ui="poster"] .song.active .idx {
+  color: #d9c7a4;
+}
+
+body[data-ui="poster"] .song .s-cover {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-radius: 0;
+  background: #0d0d0e;
+  box-shadow:
+    0 0 0 2px #0d0d0e,
+    0 0 0 3px rgba(226, 214, 192, 0.05);
+}
+
+body[data-ui="poster"] .song .s-name {
+  color: rgba(242, 234, 220, 0.88);
+}
+
+body[data-ui="poster"] .song.active .s-name {
+  color: #f0e4cf;
+}
+
+body[data-ui="poster"] .song .s-artist {
+  color: rgba(242, 234, 220, 0.4);
+}
+
+body[data-ui="poster"] .song-action {
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.42);
+}
+
+body[data-ui="poster"] .song-action:hover {
+  background: rgba(217, 199, 164, 0.08);
+  color: #f0e4cf;
+}
+
+body[data-ui="poster"] #leftbar {
+  box-shadow: inset -1px 0 0 rgba(226, 214, 192, 0.07);
+}
+
+body[data-ui="poster"] #leftbar::after {
+  opacity: 1;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(226, 214, 192, 0.16) 14%,
+    rgba(226, 214, 192, 0.16) 86%,
+    transparent
+  );
+}
+
+body[data-ui="poster"] #leftbar .side-btn {
+  min-height: 42px;
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.68);
+}
+
+body[data-ui="poster"] #leftbar .side-btn > .icon {
+  color: rgba(226, 214, 192, 0.56);
+}
+
+body[data-ui="poster"] #leftbar .side-btn:hover {
+  background: rgba(226, 214, 192, 0.045);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #leftbar .side-btn:hover > .icon,
+body[data-ui="poster"] #leftbar .side-btn.active > .icon {
+  color: #f0e4cf;
+}
+
+body[data-ui="poster"] #leftbar .side-btn.active {
+  background: rgba(217, 199, 164, 0.075);
+  color: #f6ecd8;
+  box-shadow: inset 2px 0 0 rgba(217, 199, 164, 0.72);
+}
+
+body[data-ui="poster"] #leftbar .side-section-row {
+  margin: 16px 8px 6px;
+}
+
+body[data-ui="poster"] #leftbar .side-section-title {
+  color: rgba(226, 214, 192, 0.46);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+}
+
+body[data-ui="poster"] #leftbar .side-add-btn {
+  border: 1px solid rgba(226, 214, 192, 0.09);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.025);
+  color: rgba(226, 214, 192, 0.54);
+}
+
+body[data-ui="poster"] #leftbar #side-playlists,
+body[data-ui="poster"] #leftbar #side-ne-playlists {
+  gap: 5px;
+}
+
+body[data-ui="poster"] #leftbar .side-playlist-btn {
+  min-height: 42px;
+  padding: 5px 8px;
+  border: 1px solid rgba(226, 214, 192, 0.05);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.02);
+  color: rgba(242, 234, 220, 0.74);
+}
+
+body[data-ui="poster"] #leftbar .side-playlist-btn:hover {
+  border-color: rgba(226, 214, 192, 0.18);
+  background: rgba(226, 214, 192, 0.05);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #leftbar .side-playlist-btn.active {
+  border-color: rgba(217, 199, 164, 0.3);
+  background: linear-gradient(
+    90deg,
+    rgba(217, 199, 164, 0.1),
+    rgba(226, 214, 192, 0.025)
+  );
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #leftbar .side-playlist-thumb {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background-color: rgba(226, 214, 192, 0.07);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.64),
+    inset 0 0 0 1px rgba(226, 214, 192, 0.04);
+}
+
+body[data-ui="poster"] #leftbar .ne-playlist-count,
+body[data-ui="poster"] #leftbar .side-playlist-btn .ne-playlist-count {
+  padding: 3px 5px;
+  border: 1px solid rgba(226, 214, 192, 0.09);
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.3);
+  color: rgba(226, 214, 192, 0.58);
+  font: 10px/1 "Consolas", "SFMono-Regular", monospace;
+  letter-spacing: 0.04em;
+}
+
+body[data-ui="poster"] #player {
+  border-top: 1px solid rgba(226, 214, 192, 0.16);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body[data-ui="poster"] #player .cover-wrap,
+body[data-ui="poster"] #player #cover,
+body[data-ui="poster"] #player #cover-ghost {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] #player #cover {
+  animation: none;
+  border: 1px solid rgba(226, 214, 192, 0.2);
+  box-shadow:
+    0 0 0 4px #0c0c0d,
+    0 0 0 5px rgba(226, 214, 192, 0.14),
+    0 14px 30px rgba(0, 0, 0, 0.42);
+}
+
+body[data-ui="poster"] #player #name {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+}
+
+body[data-ui="poster"] #player #artist {
+  color: rgba(242, 234, 220, 0.46);
+}
+
+body[data-ui="poster"] #player .p-controls button {
+  color: rgba(242, 234, 220, 0.68);
+}
+
+body[data-ui="poster"] #player .p-controls button:hover {
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #player .p-controls .main {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 38px;
+  color: #f0e4cf;
+  filter: none;
+}
+
+body[data-ui="poster"] #player .p-controls .main:hover {
+  background: transparent;
+  color: #fff6e6;
+  filter: none;
+}
+
+body[data-ui="poster"] #player::before {
+  content: "";
+  position: absolute;
+  inset: 10px 14px;
+  pointer-events: none;
+  border: 1px solid rgba(226, 214, 192, 0.07);
+}
+
+body[data-ui="poster"] #player::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(226, 214, 192, 0.22),
+    transparent 42%,
+    transparent 58%,
+    rgba(226, 214, 192, 0.16)
+  );
+}
+
+body[data-ui="poster"] #player .p-center {
+  position: relative;
+}
+
+body[data-ui="poster"] #player .p-center::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(460px, 82%);
+  height: 94px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(239, 227, 205, 0.07),
+    transparent 68%
+  );
+}
+
+body[data-ui="poster"] #player .p-left {
+  position: relative;
+}
+
+body[data-ui="poster"] #player .p-left::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 120px;
+  height: 80px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(126, 151, 146, 0.08),
+    transparent 68%
+  );
+}
+
+body[data-ui="poster"] #player .p-right {
+  position: relative;
+}
+
+body[data-ui="poster"] #player .p-right::after {
+  content: "POSTER / PRINT ROOM";
+  position: absolute;
+  right: 2px;
+  bottom: -13px;
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: rgba(226, 214, 192, 0.18);
+  pointer-events: none;
+}
+
+body[data-ui="poster"] #player #seek::-webkit-slider-thumb {
+  background: #d9c7a4;
+  box-shadow: 0 0 6px rgba(217, 199, 164, 0.3);
+}
+
+body[data-ui="poster"] #player .vol input[type="range"]::-webkit-slider-thumb {
+  background: #d9c7a4;
+  box-shadow: 0 0 6px rgba(217, 199, 164, 0.28);
+}
+
+body[data-ui="poster"] #player .p-right > button {
+  border: 1px solid rgba(226, 214, 192, 0.09);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.028);
+  color: rgba(242, 234, 220, 0.64);
+}
+
+body[data-ui="poster"] #player .p-right > button:hover {
+  border-color: rgba(226, 214, 192, 0.26);
+  background: rgba(217, 199, 164, 0.07);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #player #player-like-btn.active {
+  color: #d9c7a4;
+}
+
+body[data-ui="poster"] #player #player-like-btn.active:hover {
+  background: rgba(217, 199, 164, 0.1);
+}
+
+body[data-ui="poster"] #player #lyric-toggle.active {
+  background: rgba(217, 199, 164, 0.1);
+}
+
+body[data-ui="poster"] #player .vol button {
+  color: rgba(242, 234, 220, 0.55);
+}
+
+body[data-ui="poster"] .modal-overlay {
+  background: rgba(0, 0, 0, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+body[data-ui="poster"] .modal {
+  position: relative;
+  border: 1px solid rgba(226, 214, 192, 0.18);
+  border-radius: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% -12%,
+      rgba(239, 227, 205, 0.05),
+      transparent 48%
+    ),
+    #141210;
+  box-shadow:
+    inset 0 1px 0 rgba(239, 227, 205, 0.035),
+    0 28px 80px rgba(0, 0, 0, 0.58);
+}
+
+body[data-ui="poster"] .modal::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(226, 214, 192, 0.06);
+}
+
+body[data-ui="poster"] .modal::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(226, 214, 192, 0.22) 30%,
+    rgba(226, 214, 192, 0.22) 70%,
+    transparent
+  );
+}
+
+body[data-ui="poster"] .modal-head,
+body[data-ui="poster"] .settings-main-head {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.09);
+}
+
+body[data-ui="poster"] .modal-head h3,
+body[data-ui="poster"] .settings-main-head h3 {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+  letter-spacing: 0.04em;
+}
+
+body[data-ui="poster"] .modal-close {
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.46);
+}
+
+body[data-ui="poster"] .modal-close:hover {
+  background: rgba(217, 199, 164, 0.08);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .modal-foot {
+  border-top: 1px solid rgba(226, 214, 192, 0.08);
+}
+
+body[data-ui="poster"] .settings-nav {
+  border-right: 1px solid rgba(226, 214, 192, 0.08);
+  background: rgba(226, 214, 192, 0.015);
+}
+
+body[data-ui="poster"] .settings-nav-title {
+  color: rgba(226, 214, 192, 0.42);
+  font-family: Consolas, "SFMono-Regular", monospace;
+  letter-spacing: 0.12em;
+}
+
+body[data-ui="poster"] .settings-nav-item {
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.56);
+}
+
+body[data-ui="poster"] .settings-nav-item:hover {
+  background: rgba(226, 214, 192, 0.045);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .settings-nav-item.active {
+  background: rgba(217, 199, 164, 0.08);
+  color: #f6ecd8;
+  box-shadow: inset 2px 0 0 rgba(217, 199, 164, 0.72);
+}
+
+body[data-ui="poster"] .setting-card {
+  border: 1px solid rgba(226, 214, 192, 0.08);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.015);
+}
+
+body[data-ui="poster"] .setting-card p {
+  color: rgba(242, 234, 220, 0.44);
+}
+
+body[data-ui="poster"] .form-input,
+body[data-ui="poster"] .setting-text-input,
+body[data-ui="poster"] .font-select,
+body[data-ui="poster"] .cs-trigger {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.025);
+  color: #f2eadc;
+}
+
+body[data-ui="poster"] .form-input::placeholder,
+body[data-ui="poster"] .setting-text-input::placeholder {
+  color: rgba(242, 234, 220, 0.3);
+}
+
+body[data-ui="poster"] .form-input:focus,
+body[data-ui="poster"] .setting-text-input:focus,
+body[data-ui="poster"] .font-select:focus,
+body[data-ui="poster"] .cs-wrap.cs-open .cs-trigger {
+  border-color: rgba(217, 199, 164, 0.34);
+  background: rgba(226, 214, 192, 0.04);
+}
+
+body[data-ui="poster"] .ghost-btn,
+body[data-ui="poster"] .primary-btn {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .ghost-btn {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  background: transparent;
+  color: rgba(242, 234, 220, 0.6);
+}
+
+body[data-ui="poster"] .ghost-btn:hover {
+  border-color: rgba(226, 214, 192, 0.26);
+  background: rgba(226, 214, 192, 0.05);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .primary-btn {
+  border: 1px solid #d9c7a4;
+  background: #d9c7a4;
+  color: #111210;
+}
+
+body[data-ui="poster"] .primary-btn:hover {
+  background: #e7d7b9;
+}
+
+body[data-ui="poster"] .toggle-slider {
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.12);
+}
+
+body[data-ui="poster"] .toggle-slider::before {
+  border-radius: 0;
+  background: #e7d7b9;
+}
+
+body[data-ui="poster"] .toggle-switch input:checked + .toggle-slider {
+  background: rgba(217, 199, 164, 0.46);
+}
+
+body[data-ui="poster"] .setting-controls input[type="range"] {
+  accent-color: #d9c7a4;
+}
+
+body[data-ui="poster"] .popup-panel {
+  border: 1px solid rgba(226, 214, 192, 0.14);
+  border-radius: 0;
+  background: #11100e;
+  box-shadow:
+    inset 0 1px 0 rgba(239, 227, 205, 0.03),
+    0 20px 52px rgba(0, 0, 0, 0.5);
+}
+
+body[data-ui="poster"] .popup-panel::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(226, 214, 192, 0.05);
+}
+
+body[data-ui="poster"] .popup-panel::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 7px;
+  height: 1px;
+  pointer-events: none;
+  background: rgba(226, 214, 192, 0.14);
+}
+
+body[data-ui="poster"] .pp-header {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.08);
+}
+
+body[data-ui="poster"] .pp-header::before {
+  content: "";
+  width: 10px;
+  height: 1px;
+  margin-right: 8px;
+  flex: 0 0 auto;
+  background: rgba(226, 214, 192, 0.5);
+  box-shadow: 0 2px 0 rgba(226, 214, 192, 0.18);
+}
+
+body[data-ui="poster"] .pp-item {
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.56);
+}
+
+body[data-ui="poster"] .pp-item:hover {
+  background: rgba(226, 214, 192, 0.05);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .pp-item.active {
+  background: rgba(217, 199, 164, 0.08);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #playlist-clear-btn {
+  border-radius: 0;
+  color: rgba(226, 214, 192, 0.44);
+}
+
+body[data-ui="poster"] #playlist-clear-btn:hover {
+  color: #f0e4cf;
+}
+
+body[data-ui="poster"] .pl-row {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .pl-row:hover {
+  background: rgba(226, 214, 192, 0.045);
+}
+
+body[data-ui="poster"] .pl-row.active {
+  background: rgba(217, 199, 164, 0.08);
+}
+
+body[data-ui="poster"] .pl-idx {
+  color: rgba(226, 214, 192, 0.32);
+  font-family: Consolas, "SFMono-Regular", monospace;
+}
+
+body[data-ui="poster"] .pl-name {
+  color: rgba(242, 234, 220, 0.84);
+}
+
+body[data-ui="poster"] .pl-row.active .pl-name {
+  color: #f0e4cf;
+}
+
+body[data-ui="poster"] .pl-artist {
+  color: rgba(242, 234, 220, 0.4);
+}
+
+body[data-ui="poster"] .pl-act {
+  color: rgba(242, 234, 220, 0.4);
+}
+
+body[data-ui="poster"] .pl-act:hover {
+  color: #d9c7a4;
+}
+
+body[data-ui="poster"] #eq-panel {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: #11100e;
+}
+
+body[data-ui="poster"] .eq-presets {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.08);
+}
+
+body[data-ui="poster"] .eq-preset {
+  border: 1px solid rgba(226, 214, 192, 0.08);
+  border-radius: 0;
+  background: transparent;
+  color: rgba(242, 234, 220, 0.5);
+}
+
+body[data-ui="poster"] .eq-preset:hover {
+  border-color: rgba(226, 214, 192, 0.22);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .eq-preset.active {
+  border-color: rgba(217, 199, 164, 0.3);
+  background: rgba(217, 199, 164, 0.08);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .eq-preset-auto {
+  color: rgba(226, 214, 192, 0.46);
+}
+
+body[data-ui="poster"] .eq-mood {
+  color: rgba(226, 214, 192, 0.44);
+}
+
+body[data-ui="poster"] .eq-band label,
+body[data-ui="poster"] .eq-val,
+body[data-ui="poster"] .eq-hz,
+body[data-ui="poster"] .eq-section-title {
+  color: rgba(242, 234, 220, 0.42);
+}
+
+body[data-ui="poster"] .eq-sliders {
+  background-image:
+    linear-gradient(rgba(226, 214, 192, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 214, 192, 0.014) 1px, transparent 1px),
+    var(--cinema-panel);
+  background-size:
+    100% 10px,
+    24px 100%,
+    cover;
+}
+
+body[data-ui="poster"] .eq-sliders::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  border: 1px solid rgba(226, 214, 192, 0.04);
+}
+
+body[data-ui="poster"] input[type="range"].eq-range {
+  accent-color: #d9c7a4;
+}
+
+body[data-ui="poster"] .eq-range::-webkit-slider-thumb {
+  background: #d9c7a4;
+  box-shadow: 0 0 5px rgba(217, 199, 164, 0.26);
+}
+
+body[data-ui="poster"] .cs-trigger {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .cs-trigger:hover {
+  border-color: rgba(226, 214, 192, 0.24);
+}
+
+body[data-ui="poster"] .cs-chevron {
+  color: rgba(226, 214, 192, 0.4);
+}
+
+body[data-ui="poster"] .cs-panel {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: #11100e;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+}
+
+body[data-ui="poster"] .cs-opt {
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.58);
+}
+
+body[data-ui="poster"] .cs-opt:hover {
+  background: rgba(226, 214, 192, 0.05);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .toast {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-left: 2px solid rgba(217, 199, 164, 0.5);
+  border-radius: 0;
+  background: rgba(17, 16, 14, 0.92);
+  color: #f2eadc;
+}
+
+body[data-ui="poster"] .toast.ok {
+  border-color: rgba(126, 151, 146, 0.44);
+}
+
+body[data-ui="poster"] .toast.err {
+  border-color: rgba(180, 91, 69, 0.42);
+}
+
+body[data-ui="poster"] .context-menu {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: #11100e;
+}
+
+body[data-ui="poster"] .context-menu::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  pointer-events: none;
+  background: rgba(226, 214, 192, 0.18);
+}
+
+body[data-ui="poster"] .ctx-item {
+  border-radius: 0;
+  color: rgba(242, 234, 220, 0.56);
+}
+
+body[data-ui="poster"] .ctx-item:hover {
+  background: rgba(226, 214, 192, 0.05);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .ctx-item i {
+  color: rgba(226, 214, 192, 0.36);
+}
+
+body[data-ui="poster"] .ctx-item:hover i {
+  color: #d9c7a4;
+}
+
+body[data-ui="poster"] #next-preview {
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-left: 2px solid rgba(217, 199, 164, 0.28);
+  border-radius: 0;
+  background: rgba(17, 16, 14, 0.9);
+}
+
+body[data-ui="poster"] #next-preview:hover {
+  border-color: rgba(226, 214, 192, 0.2);
+}
+
+body[data-ui="poster"] .np-label {
+  color: rgba(226, 214, 192, 0.4);
+  font-family: Consolas, "SFMono-Regular", monospace;
+}
+
+body[data-ui="poster"] .np-cover {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .app-modal-backdrop {
+  background: rgba(0, 0, 0, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+body[data-ui="poster"] .app-modal-card {
+  border: 1px solid rgba(226, 214, 192, 0.16);
+  border-radius: 0;
+  background: #141210;
+  box-shadow: 0 28px 76px rgba(0, 0, 0, 0.56);
+}
+
+body[data-ui="poster"] .app-modal-card::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(226, 214, 192, 0.06);
+}
+
+body[data-ui="poster"] .app-modal-icon {
+  color: #d9c7a4;
+}
+
+body[data-ui="poster"] .app-modal-msg {
+  color: rgba(242, 234, 220, 0.76);
+}
+
+body[data-ui="poster"] .app-modal-btn {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: transparent;
+  color: rgba(242, 234, 220, 0.62);
+}
+
+body[data-ui="poster"] .app-modal-btn:hover {
+  border-color: rgba(226, 214, 192, 0.28);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .app-modal-btn.is-primary {
+  border-color: #d9c7a4;
+  background: #d9c7a4;
+  color: #111210;
+}
+
+body[data-ui="poster"].lyric-mode #lyric-page {
+  background-color: #0b0c0d;
+  background-image: var(--cinema-bg);
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+body[data-ui="poster"].lyric-mode #lyric-page .lyric-bg::before {
+  inset: 0;
+  background-image: var(--cinema-bg);
+  background-size: cover;
+  background-position: center;
+  filter: none;
+  transform: none;
+  opacity: 1;
+}
+
+body[data-ui="poster"].lyric-mode #lyric-page .lyric-bg .fluid-blob {
+  opacity: calc(0.2 + var(--audio-level, 0) * 0.16);
+  mix-blend-mode: screen;
+  filter: blur(92px) saturate(0.84);
+}
+
+body[data-ui="poster"].lyric-mode.lyric-bg-custom #lyric-page {
+  background: transparent;
+}
+
+body[data-ui="poster"].lyric-mode #lyric-page.lyric-no-color .lyric-bg .fluid-blob {
+  opacity: 0;
+}
+
+body[data-ui="poster"] #mv-page {
+  background-color: #0b0c0d;
+  background-image: var(--cinema-bg);
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+body[data-ui="poster"] #mv-page .mv-bg::before {
+  inset: 0;
+  background-image: var(--cinema-bg);
+  background-size: cover;
+  background-position: center;
+  filter: none;
+  transform: none;
+  opacity: 1;
+}
+
+body[data-ui="poster"] #mv-page .mv-bg .fluid-blob {
+  opacity: calc(0.16 + var(--audio-level, 0) * 0.12);
+  mix-blend-mode: screen;
+  filter: blur(96px) saturate(0.82);
+}
+
+body[data-ui="poster"] .poster-wall {
+  background-image: var(--cinema-bg);
+}
+
+body[data-ui="poster"] .poster-wall-top {
+  color: rgba(242, 234, 220, 0.52);
+  font-family: Consolas, "SFMono-Regular", monospace;
+  letter-spacing: 0.2em;
+}
+
+body[data-ui="poster"] .poster-card {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .poster-cover {
+  border: 1px solid rgba(226, 214, 192, 0.14);
+  border-radius: 0;
+  background-color: #0d0d0e;
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.42),
+    0 0 0 4px #0c0d0e,
+    0 0 0 5px rgba(226, 214, 192, 0.07);
+}
+
+body[data-ui="poster"] .poster-card.active .poster-cover {
+  box-shadow:
+    0 30px 72px rgba(0, 0, 0, 0.56),
+    0 0 0 1px rgba(217, 199, 164, 0.48),
+    0 0 0 5px #0c0d0e,
+    0 0 0 6px rgba(226, 214, 192, 0.18);
+}
+
+body[data-ui="poster"] .poster-name {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+}
+
+body[data-ui="poster"] .poster-artist {
+  color: rgba(242, 234, 220, 0.48);
+}
+
+body[data-ui="poster"] .poster-play {
+  border: 1px solid rgba(226, 214, 192, 0.24);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.05);
+  box-shadow: none;
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .poster-card.is-playing .poster-play {
+  border-color: rgba(217, 199, 164, 0.42);
+  background: rgba(217, 199, 164, 0.1);
+  color: #fff6e6;
+}
+
+body[data-ui="poster"] .poster-card:hover .poster-cover,
+body[data-ui="poster"] .poster-card.active .poster-cover {
+  border-color: rgba(226, 214, 192, 0.3);
+}
+
+body[data-ui="poster"] #page-liked .page-head,
+body[data-ui="poster"] #page-local .page-head,
+body[data-ui="poster"] #page-discover .page-head,
+body[data-ui="poster"] #page-collections .collection-hero {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.09);
+}
+
+body[data-ui="poster"] #page-liked .page-head h2,
+body[data-ui="poster"] #page-local .page-head h2,
+body[data-ui="poster"] #page-discover .page-head h2,
+body[data-ui="poster"] #collection-title {
+  color: #f4ecd9;
+}
+
+body[data-ui="poster"] #page-liked .page-head p,
+body[data-ui="poster"] #page-local .page-head p,
+body[data-ui="poster"] #page-discover .page-head p,
+body[data-ui="poster"] #collection-description {
+  color: rgba(242, 234, 220, 0.44);
+}
+
+body[data-ui="poster"] #liked-count,
+body[data-ui="poster"] #collection-count {
+  padding: 5px 9px;
+  border: 1px solid rgba(226, 214, 192, 0.14);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.035);
+  color: rgba(242, 234, 220, 0.56);
+}
+
+body[data-ui="poster"] #page-liked .batch-toggle-btn,
+body[data-ui="poster"] #page-collections .collection-action-btn {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.025);
+  color: rgba(226, 214, 192, 0.56);
+}
+
+body[data-ui="poster"] #page-liked .batch-toggle-btn:hover,
+body[data-ui="poster"] #page-collections .collection-action-btn:hover {
+  border-color: rgba(226, 214, 192, 0.3);
+  background: rgba(217, 199, 164, 0.07);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #page-local #local-search,
+body[data-ui="poster"] #page-local #local-sort {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.025);
+  color: #f2eadc;
+}
+
+body[data-ui="poster"] #page-local #local-search::placeholder {
+  color: rgba(242, 234, 220, 0.3);
+}
+
+body[data-ui="poster"] #page-local #local-sort option {
+  background: #141210;
+  color: #f2eadc;
+}
+
+body[data-ui="poster"] #page-collections .collection-main {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: var(--cinema-panel);
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 227, 205, 0.02),
+    0 18px 52px rgba(0, 0, 0, 0.42);
+}
+
+body[data-ui="poster"] #page-collections .collection-hero {
+  background: radial-gradient(
+    ellipse at 12% -20%,
+    rgba(239, 227, 205, 0.08),
+    transparent 56%
+  );
+}
+
+body[data-ui="poster"] #collection-cover-preview {
+  border: 1px solid rgba(226, 214, 192, 0.16);
+  border-radius: 0;
+  background-color: #0d0d0e;
+  box-shadow:
+    0 0 0 4px #0c0d0e,
+    0 0 0 5px rgba(226, 214, 192, 0.12),
+    0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+body[data-ui="poster"] #collection-detail-empty,
+body[data-ui="poster"] #page-liked .page-empty,
+body[data-ui="poster"] #page-local .page-empty {
+  color: rgba(242, 234, 220, 0.44);
+}
+
+body[data-ui="poster"] #page-discover {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: var(--cinema-panel);
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 227, 205, 0.025),
+    0 18px 52px rgba(0, 0, 0, 0.42);
+}
+
+body[data-ui="poster"] .discover-tabs {
+  gap: 6px;
+}
+
+body[data-ui="poster"] .discover-tab {
+  padding: 6px 15px;
+  border: 1px solid rgba(226, 214, 192, 0.1);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.025);
+  color: rgba(242, 234, 220, 0.48);
+}
+
+body[data-ui="poster"] .discover-tab:hover {
+  border-color: rgba(226, 214, 192, 0.26);
+  background: rgba(217, 199, 164, 0.07);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .discover-tab.active {
+  border-color: #d9c7a4;
+  background: #d9c7a4;
+  color: #111210;
+}
+
+body[data-ui="poster"] #discover-refresh-btn {
+  border: 1px solid rgba(226, 214, 192, 0.13);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.025);
+  color: rgba(226, 214, 192, 0.56);
+}
+
+body[data-ui="poster"] .toplist-card {
+  border: 1px solid rgba(226, 214, 192, 0.12);
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(27, 25, 22, 0.82),
+    rgba(13, 13, 14, 0.9)
+  );
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body[data-ui="poster"] .toplist-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(226, 214, 192, 0.28);
+  background: rgba(24, 23, 20, 0.94);
+}
+
+body[data-ui="poster"] .toplist-cover {
+  border-bottom: 1px solid rgba(226, 214, 192, 0.08);
+}
+
+body[data-ui="poster"] .toplist-name {
+  color: #f4ecd9;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+}
+
+body[data-ui="poster"] .toplist-update,
+body[data-ui="poster"] #discover-loading {
+  color: rgba(242, 234, 220, 0.42);
+}
+
+body[data-ui="poster"] .toplist-cat {
+  border: 1px solid rgba(226, 214, 192, 0.16);
+  border-radius: 0;
+  background: rgba(226, 214, 192, 0.05);
+  color: #e7d7b9;
+}
+
+body[data-ui="poster"] .discover-grid .toplist-card .toplist-cover .play-count {
+  border: 1px solid rgba(226, 214, 192, 0.18);
+  border-radius: 0;
+  background: rgba(10, 10, 9, 0.62);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] #page-liked .page-head h2::before {
+  color: #e8d7b8;
+  text-shadow: 0 0 12px rgba(232, 215, 184, 0.18);
+}
+
+body[data-ui="poster"] #liked-empty::before,
+body[data-ui="poster"] #liked-empty::after {
+  color: #e8d7b8;
+}
+
+body[data-ui="poster"] #page-liked #liked-list .poster-card::after {
+  color: #f0e1c5;
+}
+
+/* ===== 网易云扩展弹窗（专辑 / 歌手 / 歌单 / 用户 / 发现 / 评论） ===== */
+body[data-ui="poster"] .ne-extra-modal {
+  border-radius: 0;
+}
+
+body[data-ui="poster"] .ne-hero {
+  border-bottom-color: rgba(226, 214, 192, 0.16);
+}
+
+body[data-ui="poster"] .ne-hero-pic,
+body[data-ui="poster"] .ne-card-pic {
+  border-radius: 0;
+  border: 1px solid rgba(226, 214, 192, 0.2);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+
+body[data-ui="poster"] .ne-hero-name {
+  font-family: Georgia, "Songti SC", "Times New Roman", serif;
+  letter-spacing: 0.04em;
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .ne-section-head {
+  font-family: Georgia, "Songti SC", "Times New Roman", serif;
+  letter-spacing: 0.06em;
+  color: #f2eadc;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(226, 214, 192, 0.12);
+}
+
+body[data-ui="poster"] .ne-tag,
+body[data-ui="poster"] .ne-chip,
+body[data-ui="poster"] .ne-seg,
+body[data-ui="poster"] .ne-comment-like,
+body[data-ui="poster"] .ne-input,
+body[data-ui="poster"] .ne-textarea,
+body[data-ui="poster"] .ne-meta-item,
+body[data-ui="poster"] .ne-back {
+  border-radius: 0;
+  border-color: rgba(226, 214, 192, 0.16);
+  background: rgba(226, 214, 192, 0.04);
+}
+
+body[data-ui="poster"] .ne-row-play {
+  border-radius: 0;
+  border-color: rgba(226, 214, 192, 0.18);
+}
+
+body[data-ui="poster"] .ne-row:hover {
+  background: rgba(226, 214, 192, 0.06);
+  border-color: rgba(226, 214, 192, 0.14);
+}
+
+body[data-ui="poster"] .ne-card-sub,
+body[data-ui="poster"] .ne-row-sub,
+body[data-ui="poster"] .ne-row-meta,
+body[data-ui="poster"] .ne-desc,
+body[data-ui="poster"] .ne-desc-sub {
+  color: rgba(242, 234, 220, 0.5);
+}
+
+body[data-ui="poster"] .ne-comment-user {
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .ne-seg-btn.is-on,
+body[data-ui="poster"] .ne-chip.is-on {
+  background: rgba(246, 236, 216, 0.12);
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .ne-hot-rank.is-top {
+  color: #e8d3ae;
+}
+
+body[data-ui="poster"] .ne-meta-item b {
+  color: #f6ecd8;
+}
+
+body[data-ui="poster"] .ne-suggest {
+  border-radius: 0;
+  background: #14120f;
+}
+
+body[data-ui="poster"] .ne-empty {
+  font-family: Georgia, "Songti SC", "Times New Roman", serif;
+  color: rgba(242, 234, 220, 0.42);
+}
+
+/* 海报墙背景层：纸张纤维、印刷套准点、超大刊名水印 */
+body[data-ui="poster"] .poster-wall::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      circle at 22px 22px,
+      rgba(217, 199, 164, 0.55) 0 1.4px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at calc(100% - 22px) 22px,
+      rgba(126, 151, 146, 0.45) 0 1.4px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at 22px calc(100% - 22px),
+      rgba(126, 151, 146, 0.45) 0 1.4px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at calc(100% - 22px) calc(100% - 22px),
+      rgba(217, 199, 164, 0.55) 0 1.4px,
+      transparent 2px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.016) 0 1px,
+      transparent 1px 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.05) 0 1px,
+      transparent 1px 6px
+    ),
+    radial-gradient(
+      ellipse at 76% 14%,
+      rgba(217, 199, 164, 0.1),
+      transparent 56%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0 33.2%,
+      rgba(226, 214, 192, 0.035) 33.2% 33.35%,
+      transparent 33.35% 66.6%,
+      rgba(226, 214, 192, 0.025) 66.6% 66.75%,
+      transparent 66.75%
+    );
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 214, 192, 0.08),
+    inset 0 0 120px rgba(0, 0, 0, 0.34);
+  opacity: 0.62;
+}
+
+body[data-ui="poster"] .poster-wall::after {
+  content: "POSTER\A ARCHIVE";
+  position: fixed;
+  left: clamp(24px, 5vw, 96px);
+  bottom: clamp(84px, 10vh, 150px);
+  z-index: 1;
+  pointer-events: none;
+  white-space: pre;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+  font-size: clamp(88px, 15vw, 220px);
+  font-weight: 700;
+  line-height: 0.78;
+  letter-spacing: -0.07em;
+  color: rgba(226, 214, 192, 0.035);
+  text-shadow: 0 0 44px rgba(217, 199, 164, 0.05);
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+}
+
+body[data-ui="poster"] .poster-track {
+  position: relative;
+  z-index: 2;
+}
+
+body[data-ui="poster"] .poster-wall-top {
+  z-index: 3;
+}
+
+body[data-ui="poster"] #page-wall::after {
+  content: "ML PLAYER / POSTER ARCHIVE / 2026";
+  position: fixed;
+  right: 16px;
+  bottom: 112px;
+  z-index: 3;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+  font: 10px/1.4 Consolas, "SFMono-Regular", monospace;
+  letter-spacing: 0.24em;
+  color: rgba(226, 214, 192, 0.22);
+}
+
+/* 海报墙歌词页：纸面、裁切线、歌词校样水印 */
+body[data-ui="poster"].lyric-mode:not(.lyric-bg-custom) #lyric-page .lyric-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      circle at 24px 24px,
+      rgba(217, 199, 164, 0.5) 0 1.4px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at calc(100% - 24px) 24px,
+      rgba(126, 151, 146, 0.4) 0 1.4px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at 24px calc(100% - 24px),
+      rgba(126, 151, 146, 0.4) 0 1.4px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at calc(100% - 24px) calc(100% - 24px),
+      rgba(217, 199, 164, 0.5) 0 1.4px,
+      transparent 2px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0 1px,
+      transparent 1px 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.045) 0 1px,
+      transparent 1px 6px
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0 calc(50% - 0.5px),
+      rgba(226, 214, 192, 0.05) calc(50% - 0.5px),
+      rgba(226, 214, 192, 0.05) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    radial-gradient(
+      ellipse at 72% 18%,
+      rgba(217, 199, 164, 0.08),
+      transparent 55%
+    );
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 214, 192, 0.08),
+    inset 0 0 150px rgba(0, 0, 0, 0.34);
+  opacity: 0.62;
+}
+
+body[data-ui="poster"].lyric-mode:not(.lyric-bg-custom) #lyric-page::before {
+  content: "POSTER LIBRARY / LYRIC PROOF / 2026";
+  position: absolute;
+  left: 18px;
+  bottom: 18%;
+  z-index: 0;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+  font: 10px/1.4 Consolas, "SFMono-Regular", monospace;
+  letter-spacing: 0.25em;
+  color: rgba(226, 214, 192, 0.2);
+}
+
+body[data-ui="poster"].lyric-mode:not(.lyric-bg-custom) #lyric-page::after {
+  content: "LYRIC SHEET\A SIDE A";
+  position: absolute;
+  right: 4%;
+  bottom: 7%;
+  z-index: 0;
+  pointer-events: none;
+  white-space: pre;
+  text-align: right;
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+  font-size: clamp(48px, 8vw, 116px);
+  font-weight: 700;
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  color: rgba(226, 214, 192, 0.035);
+  text-shadow: 0 0 36px rgba(217, 199, 164, 0.05);
+  transform: rotate(-2deg);
+  transform-origin: right bottom;
+}

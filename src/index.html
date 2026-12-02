@@ -1,0 +1,3284 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- B 站图片 CDN 会拒绝带本站 Referer 的请求，统一不带 Referer 才能正常加载封面 -->
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src *; script-src 'self' 'unsafe-inline' *; style-src 'self' 'unsafe-inline' *; font-src 'self' data: *; img-src 'self' data: * asset: http://asset.localhost; media-src 'self' * blob: asset: http://asset.localhost; connect-src * http://asset.localhost;"
+    />
+    <title>ML Player</title>
+    <link rel="stylesheet" href="css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="netease-extra.css" />
+  </head>
+
+  <body data-ui="base">
+    <svg
+      width="0"
+      height="0"
+      style="position:absolute;left:-9999px;top:-9999px"
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id="liquid-glass-filter">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.003"
+            numOctaves="2"
+            seed="7"
+            result="noise"
+          />
+          <feGaussianBlur in="noise" stdDeviation="1.2" result="map" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="map"
+            scale="110"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+    <svg style="display:none" aria-hidden="true">
+      <symbol id="ico-search" viewBox="0 0 512 512">
+        <path
+          d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"
+        />
+      </symbol>
+      <symbol id="ico-gear" viewBox="0 0 512 512">
+        <path
+          d="M495.9 166.6c3.2 8.7 .5 18.4-6.4 24.6l-43.3 39.4c1.1 8.3 1.7 16.8 1.7 25.4s-.6 17.1-1.7 25.4l43.3 39.4c6.9 6.2 9.6 15.9 6.4 24.6c-4.4 11.9-9.7 23.3-15.8 34.3l-4.7 8.1c-6.6 11-14 21.4-22.1 31.2c-5.9 7.2-15.7 9.6-24.5 6.8l-55.7-17.7c-13.4 10.3-28.2 18.9-44 25.4l-12.5 57.1c-2 9.1-9 16.3-18.2 17.8c-13.8 2.3-28 3.5-42.5 3.5s-28.7-1.2-42.5-3.5c-9.2-1.5-16.2-8.7-18.2-17.8l-12.5-57.1c-15.8-6.5-30.6-15.1-44-25.4L83.1 425.9c-8.8 2.8-18.6 .3-24.5-6.8c-8.1-9.8-15.5-20.2-22.1-31.2l-4.7-8.1c-6.1-11-11.4-22.4-15.8-34.3c-3.2-8.7-.5-18.4 6.4-24.6l43.3-39.4C64.6 273.1 64 264.6 64 256s.6-17.1 1.7-25.4L22.4 191.2c-6.9-6.2-9.6-15.9-6.4-24.6c4.4-11.9 9.7-23.3 15.8-34.3l4.7-8.1c6.6-11 14-21.4 22.1-31.2c5.9-7.2 15.7-9.6 24.5-6.8l55.7 17.7c13.4-10.3 28.2-18.9 44-25.4l12.5-57.1c2-9.1 9-16.3 18.2-17.8C227.3 1.2 241.5 0 256 0s28.7 1.2 42.5 3.5c9.2 1.5 16.2 8.7 18.2 17.8l12.5 57.1c15.8 6.5 30.6 15.1 44 25.4l55.7-17.7c8.8-2.8 18.6-.3 24.5 6.8c8.1 9.8 15.5 20.2 22.1 31.2l4.7 8.1c6.1 11 11.4 22.4 15.8 34.3zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z"
+        />
+      </symbol>
+      <symbol id="ico-house" viewBox="0 0 576 512">
+        <path
+          d="M575.8 255.5c0 18-15 32.1-32 32.1l-32 0 .7 160.2c0 2.7-.2 5.4-.5 8.1l0 16.2c0 22.1-17.9 40-40 40l-16 0c-1.1 0-2.2 0-3.3-.1c-1.4 .1-2.8 .1-4.2 .1L416 512l-24 0c-22.1 0-40-17.9-40-40l0-24 0-64c0-17.7-14.3-32-32-32l-64 0c-17.7 0-32 14.3-32 32l0 64 0 24c0 22.1-17.9 40-40 40l-24 0-31.9 0c-1.5 0-3-.1-4.5-.2c-1.2 .1-2.4 .2-3.6 .2l-16 0c-22.1 0-40-17.9-40-40l0-112c0-.9 0-1.9 .1-2.8l0-69.7-32 0c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"
+        />
+      </symbol>
+      <symbol id="ico-heart" viewBox="0 0 512 512">
+        <path
+          d="M47.6 300.4L228.3 469.1c7.5 7 17.4 10.9 27.7 10.9s20.2-3.9 27.7-10.9L464.4 300.4c30.4-28.3 47.6-68 47.6-109.5v-5.8c0-69.9-50.5-129.5-119.4-141C347 36.5 300.6 51.4 268 84L256 96 244 84c-32.6-32.6-79-47.5-124.6-39.9C50.5 55.6 0 115.2 0 185.1v5.8c0 41.5 17.2 81.2 47.6 109.5z"
+        />
+      </symbol>
+      <symbol id="ico-folder" viewBox="0 0 512 512">
+        <path
+          d="M64 480H448c35.3 0 64-28.7 64-64V160c0-35.3-28.7-64-64-64H288c-10.1 0-19.6-4.7-25.6-12.8L243.2 57.6C231.1 41.5 212.1 32 192 32H64C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64z"
+        />
+      </symbol>
+      <symbol id="ico-plus" viewBox="0 0 448 512">
+        <path
+          d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 144L48 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l144 0 0 144c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144 144 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-144 0 0-144z"
+        />
+      </symbol>
+      <symbol id="ico-magnifying-glass" viewBox="0 0 512 512">
+        <path
+          d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"
+        />
+      </symbol>
+      <symbol id="ico-code" viewBox="0 0 640 512">
+        <path
+          d="M392.8 1.2c-17-4.9-34.7 5-39.6 22l-128 448c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l128-448c4.9-17-5-34.7-22-39.6zm80.6 120.1c-12.5 12.5-12.5 32.8 0 45.3L562.7 256l-89.4 89.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l112-112c12.5-12.5 12.5-32.8 0-45.3l-112-112c-12.5-12.5-32.8-12.5-45.3 0zm-306.7 0c-12.5-12.5-32.8-12.5-45.3 0l-112 112c-12.5 12.5-12.5 32.8 0 45.3l112 112c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256l89.4-89.4c12.5-12.5 12.5-32.8 0-45.3z"
+        />
+      </symbol>
+      <symbol id="ico-folder-open" viewBox="0 0 576 512">
+        <path
+          d="M88.7 223.8L0 375.8 0 96C0 60.7 28.7 32 64 32l117.5 0c17 0 33.3 6.7 45.3 18.7l26.5 26.5c12 12 28.3 18.7 45.3 18.7L416 96c35.3 0 64 28.7 64 64l0 32-336 0c-22.8 0-43.8 12.1-55.3 31.8zm27.6 16.1C122.1 230 132.6 224 144 224l400 0c11.5 0 22 6.1 27.7 16.1s5.7 22.2-.1 32.1l-112 192C453.9 474 443.4 480 432 480L32 480c-11.5 0-22-6.1-27.7-16.1s-5.7-22.2 .1-32.1l112-192z"
+        />
+      </symbol>
+      <symbol id="ico-list" viewBox="0 0 512 512">
+        <path
+          d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0z"
+        />
+      </symbol>
+      <symbol id="ico-rotate" viewBox="0 0 512 512">
+        <path
+          d="M142.9 142.9c-17.5 17.5-30.1 38-37.8 59.8c-5.9 16.7-24.2 25.4-40.8 19.5s-25.4-24.2-19.5-40.8C55.6 150.7 73.2 122 97.6 97.6c87.2-87.2 228.3-87.5 315.8-1L455 55c6.9-6.9 17.2-8.9 26.2-5.2s14.8 12.5 14.8 22.2l0 128c0 13.3-10.7 24-24 24l-8.4 0c0 0 0 0 0 0L344 224c-9.7 0-18.5-5.8-22.2-14.8s-1.7-19.3 5.2-26.2l41.1-41.1c-62.6-61.5-163.1-61.2-225.3 1zM16 312c0-13.3 10.7-24 24-24l7.6 0 .7 0L168 288c9.7 0 18.5 5.8 22.2 14.8s1.7 19.3-5.2 26.2l-41.1 41.1c62.6 61.5 163.1 61.2 225.3-1c17.5-17.5 30.1-38 37.8-59.8c5.9-16.7 24.2-25.4 40.8-19.5s25.4 24.2 19.5 40.8c-10.8 30.6-28.4 59.3-52.9 83.8c-87.2 87.2-228.3 87.5-315.8 1L57 457c-6.9 6.9-17.2 8.9-26.2 5.2S16 449.7 16 440l0-119.6 0-.7 0-7.6z"
+        />
+      </symbol>
+      <symbol id="ico-clock-rotate-left" viewBox="0 0 512 512">
+        <path
+          d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9L0 168c0 13.3 10.7 24 24 24l110.1 0c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24l0 104c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65 0-94.1c0-13.3-10.7-24-24-24z"
+        />
+      </symbol>
+      <symbol id="ico-music" viewBox="0 0 512 512">
+        <path
+          d="M499.1 6.3c8.1 6 12.9 15.6 12.9 25.7l0 72 0 264c0 44.2-43 80-96 80s-96-35.8-96-80s43-80 96-80c11.2 0 22 1.6 32 4.6L448 147 192 223.8 192 432c0 44.2-43 80-96 80s-96-35.8-96-80s43-80 96-80c11.2 0 22 1.6 32 4.6L128 200l0-72c0-14.1 9.3-26.6 22.8-30.7l320-96c9.7-2.9 20.2-1.1 28.3 5z"
+        />
+      </symbol>
+      <symbol id="ico-folder-plus" viewBox="0 0 512 512">
+        <path
+          d="M512 416c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64L0 96C0 60.7 28.7 32 64 32l128 0c20.1 0 39.1 9.5 51.2 25.6l19.2 25.6c6 8.1 15.5 12.8 25.6 12.8l160 0c35.3 0 64 28.7 64 64l0 256zM232 376c0 13.3 10.7 24 24 24s24-10.7 24-24l0-64 64 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-64 0 0-64c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 64-64 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l64 0 0 64z"
+        />
+      </symbol>
+      <symbol id="ico-image" viewBox="0 0 512 512">
+        <path
+          d="M0 96C0 60.7 28.7 32 64 32l384 0c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64L0 96zM323.8 202.5c-4.5-6.6-11.9-10.5-19.8-10.5s-15.4 3.9-19.8 10.5l-87 127.6L170.7 297c-4.6-5.7-11.5-9-18.7-9s-14.2 3.3-18.7 9l-64 80c-5.8 7.2-6.9 17.1-2.9 25.4s12.4 13.6 21.6 13.6l96 0 32 0 208 0c8.9 0 17.1-4.9 21.2-12.8s3.6-17.4-1.4-24.7l-120-176zM112 192a48 48 0 1 0 0-96 48 48 0 1 0 0 96z"
+        />
+      </symbol>
+      <symbol id="ico-font" viewBox="0 0 448 512">
+        <path
+          d="M254 52.8C249.3 40.3 237.3 32 224 32s-25.3 8.3-30 20.8L57.8 416 32 416c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-1.8 0 18-48 159.6 0 18 48-1.8 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-25.8 0L254 52.8zM279.8 304l-111.6 0L224 155.1 279.8 304z"
+        />
+      </symbol>
+      <symbol id="ico-sparkle" viewBox="0 0 512 512">
+        <path
+          d="M227.1 6.2c10.4-5.4 23.1-5.4 33.5 0l67.2 34.9 34.9 67.2c5.4 10.4 5.4 23.1 0 33.5l-34.9 67.2-67.2 34.9c-10.4 5.4-23.1 5.4-33.5 0l-67.2-34.9-34.9-67.2c-5.4-10.4-5.4-23.1 0-33.5l34.9-67.2 67.2-34.9zM256 96l-20.2 39.8L196 156l39.8 20.2L256 216l20.2-39.8L316 156l-39.8-20.2L256 96zM62.1 240.6c6.9-3.6 15.4-3.6 22.3 0l32.6 16.9 16.9 32.6c3.6 6.9 3.6 15.4 0 22.3l-16.9 32.6-32.6 16.9c-6.9 3.6-15.4 3.6-22.3 0l-32.6-16.9L0 345c-3.6-6.9-3.6-15.4 0-22.3l16.9-32.6 32.6-16.9 12.6-6.6zM427.6 240.6c6.9-3.6 15.4-3.6 22.3 0l32.6 16.9 16.9 32.6c3.6 6.9 3.6 15.4 0 22.3l-16.9 32.6-32.6 16.9c-6.9 3.6-15.4 3.6-22.3 0l-32.6-16.9-16.9-32.6c-3.6-6.9-3.6-15.4 0-22.3l16.9-32.6 32.6-16.9zM256 352l28.8 56.8 56.8 28.8c10.4 5.4 10.4 18.1 0 28.5l-56.8 28.8L256 496l-28.8-56.8-56.8-28.8c-10.4-5.4-10.4-18.1 0-28.5l56.8-28.8L256 352z"
+        />
+      </symbol>
+      <symbol
+        id="ico-expand"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M4 9.00006L4 6.00006C4 4.89549 4.89543 4.00006 6 4.00006L9 4.00006"
+        />
+        <path
+          d="M20 15.0001V18.0001C20 19.1046 19.1046 20.0001 18 20.0001H15"
+        />
+        <path
+          d="M15 4.00006L18 4.00006C19.1046 4.00006 20 4.89549 20 6.00006L20 9.00006"
+        />
+        <path
+          d="M9 20.0001L6 20.0001C4.89543 20.0001 4 19.1046 4 18.0001L4 15.0001"
+        />
+      </symbol>
+      <symbol id="ico-compress" viewBox="0 0 15 15">
+        <path
+          fill-rule="evenodd"
+          clip-rule="evenodd"
+          d="M5.5 2C5.77614 2 6 2.22386 6 2.5V5.5C6 5.77614 5.77614 6 5.5 6H2.5C2.22386 6 2 5.77614 2 5.5C2 5.22386 2.22386 5 2.5 5H5V2.5C5 2.22386 5.22386 2 5.5 2ZM9.5 2C9.77614 2 10 2.22386 10 2.5V5H12.5C12.7761 5 13 5.22386 13 5.5C13 5.77614 12.7761 6 12.5 6H9.5C9.22386 6 9 5.77614 9 5.5V2.5C9 2.22386 9.22386 2 9.5 2ZM2 9.5C2 9.22386 2.22386 9 2.5 9H5.5C5.77614 9 6 9.22386 6 9.5V12.5C6 12.7761 5.77614 13 5.5 13C5.22386 13 5 12.7761 5 12.5V10H2.5C2.22386 10 2 9.77614 2 9.5ZM9 9.5C9 9.22386 9.22386 9 9.5 9H12.5C12.7761 9 13 9.22386 13 9.5C13 9.77614 12.7761 10 12.5 10H10V12.5C10 12.7761 9.77614 13 9.5 13C9.22386 13 9 12.7761 9 12.5V9.5Z"
+          fill="currentColor"
+        />
+      </symbol>
+      <symbol
+        id="ico-mv-window-expand"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 8h18" />
+        <path d="M7 12h4M14 12h3M7 16h10" />
+      </symbol>
+      <symbol
+        id="ico-mv-window-compress"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="5" y="6" width="14" height="12" rx="1.5" />
+        <path d="M5 9h14M2 12h3M19 12h3M9 16h6" />
+      </symbol>
+      <symbol id="ico-backward-step" viewBox="0 0 320 512">
+        <path
+          d="M267.5 440.6c9.5 7.9 22.8 9.7 34.1 4.4s18.4-16.6 18.4-29l0-320c0-12.4-7.2-23.7-18.4-29s-24.5-3.6-34.1 4.4l-192 160L64 241 64 96c0-17.7-14.3-32-32-32S0 78.3 0 96L0 416c0 17.7 14.3 32 32 32s32-14.3 32-32l0-145 11.5 9.6 192 160z"
+        />
+      </symbol>
+      <symbol id="ico-play" viewBox="0 0 384 512">
+        <path
+          d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"
+        />
+      </symbol>
+      <symbol id="ico-forward-step" viewBox="0 0 320 512">
+        <path
+          d="M52.5 440.6c-9.5 7.9-22.8 9.7-34.1 4.4S0 428.4 0 416L0 96C0 83.6 7.2 72.3 18.4 67s24.5-3.6 34.1 4.4l192 160L256 241l0-145c0-17.7 14.3-32 32-32s32 14.3 32 32l0 320c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-145-11.5 9.6-192 160z"
+        />
+      </symbol>
+      <symbol id="ico-volume-high" viewBox="0 0 640 512">
+        <path
+          d="M533.6 32.5C598.5 85.2 640 165.8 640 256s-41.5 170.7-106.4 223.5c-10.3 8.4-25.4 6.8-33.8-3.5s-6.8-25.4 3.5-33.8C557.5 398.2 592 331.2 592 256s-34.5-142.2-88.7-186.3c-10.3-8.4-11.8-23.5-3.5-33.8s23.5-11.8 33.8-3.5zM473.1 107c43.2 35.2 70.9 88.9 70.9 149s-27.7 113.8-70.9 149c-10.3 8.4-25.4 6.8-33.8-3.5s-6.8-25.4 3.5-33.8C475.3 341.3 496 301.1 496 256s-20.7-85.3-53.2-111.8c-10.3-8.4-11.8-23.5-3.5-33.8s23.5-11.8 33.8-3.5zm-60.5 74.5C434.1 199.1 448 225.9 448 256s-13.9 56.9-35.4 74.5c-10.3 8.4-25.4 6.8-33.8-3.5s-6.8-25.4 3.5-33.8C393.1 284.4 400 271 400 256s-6.9-28.4-17.7-37.3c-10.3-8.4-11.8-23.5-3.5-33.8s23.5-11.8 33.8-3.5zM301.1 34.8C312.6 40 320 51.4 320 64l0 384c0 12.6-7.4 24-18.9 29.2s-25 3.1-34.4-5.3L131.8 352 64 352c-35.3 0-64-28.7-64-64l0-64c0-35.3 28.7-64 64-64l67.8 0L266.7 40.1c9.4-8.4 22.9-10.4 34.4-5.3z"
+        />
+      </symbol>
+      <symbol id="ico-volume-low" viewBox="0 0 448 512">
+        <path
+          d="M301.1 34.8C312.6 40 320 51.4 320 64l0 384c0 12.6-7.4 24-18.9 29.2s-25 3.1-34.4-5.3L131.8 352 64 352c-35.3 0-64-28.7-64-64l0-64c0-35.3 28.7-64 64-64l67.8 0L266.7 40.1c9.4-8.4 22.9-10.4 34.4-5.3zM412.6 181.5C434.1 199.1 448 225.9 448 256s-13.9 56.9-35.4 74.5c-10.3 8.4-25.4 6.8-33.8-3.5s-6.8-25.4 3.5-33.8C393.1 284.4 400 271 400 256s-6.9-28.4-17.7-37.3c-10.3-8.4-11.8-23.5-3.5-33.8s23.5-11.8 33.8-3.5z"
+        />
+      </symbol>
+      <symbol id="ico-volume-xmark" viewBox="0 0 576 512">
+        <path
+          d="M301.1 34.8C312.6 40 320 51.4 320 64l0 384c0 12.6-7.4 24-18.9 29.2s-25 3.1-34.4-5.3L131.8 352 64 352c-35.3 0-64-28.7-64-64l0-64c0-35.3 28.7-64 64-64l67.8 0L266.7 40.1c9.4-8.4 22.9-10.4 34.4-5.3zM425 167l55 55 55-55c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-55 55 55 55c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-55-55-55 55c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l55-55-55-55c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0z"
+        />
+      </symbol>
+      <symbol id="ico-eq" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          d="M4 14v-4M4 20v-0.01M8 20v-0.01M8 8v-0.01M12 20v-0.01M12 12v-0.01M16 20v-0.01M16 6v-0.01M20 20v-0.01M20 16v-0.01M4 20h16M4 10v4M8 4v4M12 8v8M16 2v4M20 14v4"
+        />
+      </symbol>
+      <symbol id="ico-chevron-down" viewBox="0 0 512 512">
+        <path
+          d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"
+        />
+      </symbol>
+      <symbol id="ico-xmark" viewBox="0 0 384 512">
+        <path
+          d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"
+        />
+      </symbol>
+      <symbol id="ico-lock" viewBox="0 0 448 512">
+        <path
+          d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"
+        />
+      </symbol>
+      <symbol id="ico-check" viewBox="0 0 448 512">
+        <path
+          d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"
+        />
+      </symbol>
+      <symbol id="ico-download" viewBox="0 0 512 512">
+        <path
+          d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 242.7-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7 288 32zM64 352c-35.3 0-64 28.7-64 64l0 32c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-32c0-35.3-28.7-64-64-64l-101.5 0-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352 64 352zm368 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z"
+        />
+      </symbol>
+      <symbol
+        id="ico-edit"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 5h18 M3 12h18 M3 19h18" />
+      </symbol>
+      <symbol id="ico-trash-can" viewBox="0 0 448 512">
+        <path
+          d="M135.2 17.7C140.6 6.8 151.7 0 163.8 0L284.2 0c12.1 0 23.2 6.8 28.6 17.7L320 32l96 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 7.2-14.3zM32 128l384 0 0 320c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-320zm96 64c-8.8 0-16 7.2-16 16l0 224c0 8.8 7.2 16 16 16s16-7.2 16-16l0-224c0-8.8-7.2-16-16-16zm96 0c-8.8 0-16 7.2-16 16l0 224c0 8.8 7.2 16 16 16s16-7.2 16-16l0-224c0-8.8-7.2-16-16-16zm96 0c-8.8 0-16 7.2-16 16l0 224c0 8.8 7.2 16 16 16s16-7.2 16-16l0-224c0-8.8-7.2-16-16-16z"
+        />
+      </symbol>
+      <symbol id="ico-trash" viewBox="0 0 448 512">
+        <path
+          d="M135.2 17.7L128 32 32 32C14.3 32 0 46.3 0 64S14.3 96 32 96l384 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-96 0-7.2-14.3C307.4 6.8 296.3 0 284.2 0L163.8 0c-12.1 0-23.2 6.8-28.6 17.7zM416 128L32 128 53.2 467c1.6 25.3 22.6 45 47.9 45l245.8 0c25.3 0 46.3-19.7 47.9-45L416 128z"
+        />
+      </symbol>
+      <symbol id="ico-pause" viewBox="0 0 320 512">
+        <path
+          d="M48 64C21.5 64 0 85.5 0 112L0 400c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48L48 64zm192 0c-26.5 0-48 21.5-48 48l0 288c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48l-32 0z"
+        />
+      </symbol>
+      <symbol id="ico-shuffle" viewBox="0 0 512 512">
+        <path
+          d="M403.8 34.4c12-5 25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64c-9.2 9.2-22.9 11.9-34.9 6.9s-19.8-16.6-19.8-29.6l0-32-32 0c-10.1 0-19.6 4.7-25.6 12.8L284 229.3 244 176l31.2-41.6C293.3 110.2 321.8 96 352 96l32 0 0-32c0-12.9 7.8-24.6 19.8-29.6zM164 282.7L204 336l-31.2 41.6C154.7 401.8 126.2 416 96 416l-64 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l64 0c10.1 0 19.6-4.7 25.6-12.8L164 282.7zm274.6 188c-9.2 9.2-22.9 11.9-34.9 6.9s-19.8-16.6-19.8-29.6l0-32-32 0c-30.2 0-58.7-14.2-76.8-38.4L121.6 172.8c-6-8.1-15.5-12.8-25.6-12.8l-64 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l64 0c30.2 0 58.7 14.2 76.8 38.4L326.4 339.2c6 8.1 15.5 12.8 25.6 12.8l32 0 0-32c0-12.9 7.8-24.6 19.8-29.6s25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64z"
+        />
+      </symbol>
+      <symbol id="ico-1" viewBox="0 0 256 512">
+        <path
+          d="M160 64c0-11.8-6.5-22.6-16.9-28.2s-23-5-32.8 1.6l-96 64C-.5 111.2-4.4 131 5.4 145.8s29.7 18.7 44.4 8.9L96 123.8 96 416l-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0 96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-352z"
+        />
+      </symbol>
+      <symbol id="ico-heart-regular" viewBox="0 0 512 512">
+        <path
+          d="M225.8 468.2l-2.5-2.3L48.1 303.2C17.4 274.7 0 234.7 0 192.8l0-3.3c0-70.4 50-130.8 119.2-144C158.6 37.9 198.9 47 231 69.6c9 6.4 17.4 13.8 25 22.3c4.2-4.8 8.7-9.2 13.5-13.3c3.7-3.2 7.5-6.2 11.5-9c0 0 0 0 0 0C313.1 47 353.4 37.9 392.8 45.4C462 58.6 512 119.1 512 189.5l0 3.3c0 41.9-17.4 81.9-48.1 110.4L288.7 465.9l-2.5 2.3c-8.2 7.6-19 11.9-30.2 11.9s-22-4.2-30.2-11.9zM239.1 145c-.4-.3-.7-.7-1-1.1l-17.8-20-.1-.1s0 0 0 0c-23.1-25.9-58-37.7-92-31.2C81.6 101.5 48 142.1 48 189.5l0 3.3c0 28.5 11.9 55.8 32.8 75.2L256 430.7 431.2 268c20.9-19.4 32.8-46.7 32.8-75.2l0-3.3c0-47.3-33.6-88-80.1-96.9c-34-6.5-69 5.4-92 31.2c0 0 0 0-.1 .1s0 0-.1 .1l-17.8 20c-.3 .4-.7 .7-1 1.1c-4.5 4.5-10.6 7-16.9 7s-12.4-2.5-16.9-7z"
+        />
+      </symbol>
+      <symbol
+        id="ico-arrows-rotate"
+        viewBox="0 0 96 96"
+        width="24"
+        height="24"
+        fill="none"
+      >
+        <path
+          d="M24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4C12.9543 4 4 12.9543 4 24C4 35.0457 12.9543 44 24 44Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M33.5424 27C32.2681 31.0571 28.4778 34 24.0002 34C19.5226 34 15.7323 31.0571 14.458 27V33"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M33.5424 15V21C32.2681 16.9429 28.4778 14 24.0002 14C19.5226 14 15.7323 16.9429 14.458 21"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="ico-circle-check" viewBox="0 0 512 512">
+        <path
+          d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"
+        />
+      </symbol>
+      <symbol id="ico-bilibili" viewBox="0 0 512 512">
+        <path
+          d="M488.6 104.1C505.3 122.2 513 143.8 511.9 169.8V372.2C511.5 398.6 502.7 420.3 485.4 437.3C468.2 454.3 446.3 463.2 419.9 464H92.02C65.57 463.2 43.81 454.2 26.74 436.8C9.682 419.4 .7667 396.5 0 368.2V169.8C.7667 143.8 9.682 122.2 26.74 104.1C43.81 87.75 65.57 78.77 92.02 78H121.4L96.05 52.19C90.3 46.46 87.42 39.19 87.42 30.4C87.42 21.6 90.3 14.34 96.05 8.603C101.8 2.868 109.1 0 117.9 0C126.7 0 134 2.868 139.8 8.603L213.1 78H301.1L375.6 8.603C381.7 2.868 389.2 0 398 0C406.8 0 414.1 2.868 419.9 8.603C425.6 14.34 428.5 21.6 428.5 30.4C428.5 39.19 425.6 46.46 419.9 52.19L394.6 78L423.9 78C450.3 78.77 471.9 87.75 488.6 104.1H488.6zM449.8 173.8C449.4 164.2 446.1 156.4 439.1 150.3C433.9 144.2 425.1 140.9 416.4 140.5H96.05C86.46 140.9 78.6 144.2 72.47 150.3C66.33 156.4 63.07 164.2 62.69 173.8V368.2C62.69 377.4 65.95 385.2 72.47 391.7C78.99 398.2 86.85 401.5 96.05 401.5H416.4C425.6 401.5 433.4 398.2 439.7 391.7C446 385.2 449.4 377.4 449.8 368.2L449.8 173.8zM185.5 216.5C191.8 222.8 195.2 230.6 195.6 239.7V273C195.2 282.2 191.9 289.9 185.8 296.2C179.6 302.5 171.8 305.7 162.2 305.7C152.6 305.7 144.7 302.5 138.6 296.2C132.5 289.9 129.2 282.2 128.8 273V239.7C129.2 230.6 132.6 222.8 138.9 216.5C145.2 210.2 152.1 206.9 162.2 206.5C171.4 206.9 179.2 210.2 185.5 216.5H185.5zM377 216.5C383.3 222.8 386.7 230.6 387.1 239.7V273C386.7 282.2 383.4 289.9 377.3 296.2C371.2 302.5 363.3 305.7 353.7 305.7C344.1 305.7 336.3 302.5 330.1 296.2C323.1 289.9 320.7 282.2 320.4 273V239.7C320.7 230.6 324.1 222.8 330.4 216.5C336.7 210.2 344.5 206.9 353.7 206.5C362.9 206.9 370.7 210.2 377 216.5H377z"
+        />
+      </symbol>
+      <symbol id="ico-weixin" viewBox="0 0 576 512">
+        <path
+          d="M385.2 167.6c6.4 0 12.6.3 18.8 1.1C387.4 90.3 303.3 32 207.7 32 100.5 32 13 104.8 13 197.4c0 53.4 29.3 97.5 77.9 131.6l-19.3 58.6 68-34.1c24.4 4.8 43.8 9.7 68.2 9.7 6.2 0 12.1-.3 18.3-.8-4-12.9-6.2-26.6-6.2-40.8-.1-84.9 72.9-154 165.3-154zm-104.5-52.9c14.5 0 24.2 9.7 24.2 24.4 0 14.5-9.7 24.2-24.2 24.2-14.8 0-29.3-9.7-29.3-24.2.1-14.7 14.6-24.4 29.3-24.4zm-136.4 48.6c-14.5 0-29.3-9.7-29.3-24.2 0-14.8 14.8-24.4 29.3-24.4 14.8 0 24.4 9.7 24.4 24.4 0 14.6-9.6 24.2-24.4 24.2zM563 319.4c0-77.9-77.9-141.3-165.4-141.3-92.7 0-165.4 63.4-165.4 141.3S305 460.7 397.6 460.7c19.3 0 38.9-5.1 58.6-9.9l53.4 29.3-14.8-48.6C534 402.1 563 363.2 563 319.4zm-219.1-24.5c-9.7 0-19.3-9.7-19.3-19.6 0-9.7 9.7-19.3 19.3-19.3 14.8 0 24.4 9.7 24.4 19.3 0 10-9.7 19.6-24.4 19.6zm107.1 0c-9.7 0-19.3-9.7-19.3-19.6 0-9.7 9.7-19.3 19.3-19.3 14.5 0 24.4 9.7 24.4 19.3.1 10-9.9 19.6-24.4 19.6z"
+        />
+      </symbol>
+      <symbol id="ico-gitee" viewBox="0 0 24 24">
+        <path
+          d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"
+        />
+      </symbol>
+      <symbol
+        id="ico-list-check"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M11 6h9" />
+        <path d="M11 12h9" />
+        <path d="M12 18h8" />
+        <path d="M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4" />
+        <path d="M6 10v-6l-2 2" />
+      </symbol>
+      <symbol id="ico-square" viewBox="0 0 448 512">
+        <path
+          d="M384 80c8.8 0 16 7.2 16 16l0 320c0 8.8-7.2 16-16 16L64 432c-8.8 0-16-7.2-16-16l0-320c0-8.8 7.2-16 16-16l320 0zM64 32C28.7 32 0 60.7 0 96l0 320c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-320c0-35.3-28.7-64-64-64L64 32z"
+        />
+      </symbol>
+      <symbol id="ico-square-check" viewBox="0 0 448 512">
+        <path
+          d="M64 32C28.7 32 0 60.7 0 96L0 416c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-320c0-35.3-28.7-64-64-64L64 32zM337 209L209 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L303 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"
+        />
+      </symbol>
+      <symbol id="ico-folder-plus" viewBox="0 0 512 512">
+        <path
+          d="M64 480H448c35.3 0 64-28.7 64-64V160c0-35.3-28.7-64-64-64H288c-10.1 0-19.6-4.7-25.6-12.8L243.2 57.6C231.1 41.5 212.1 32 192 32H64C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64zm200-232l0 48 48 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-48 0 0 48c0 13.3-10.7 24-24 24s-24-10.7-24-24l0-48-48 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l48 0 0-48c0-13.3 10.7-24 24-24s24 10.7 24 24z"
+        />
+      </symbol>
+    </svg>
+
+    <div id="bg"></div>
+    <div id="lyric-bg" aria-hidden="true"></div>
+    <div id="toast" class="toast" aria-hidden="true"></div>
+    <div id="bg-fluid" aria-hidden="true">
+      <div class="fluid-blob blob-1"></div>
+      <div class="fluid-blob blob-2"></div>
+      <div class="fluid-blob blob-3"></div>
+      <div class="fluid-blob blob-4"></div>
+    </div>
+    <div id="top">
+      <div class="tb-icon"></div>
+      <div class="tb-title">ML Player</div>
+      <div class="title-actions">
+        <button
+          class="title-action"
+          id="search-open-btn"
+          title="搜索"
+          aria-label="搜索"
+        >
+          <svg class="icon">
+            <use href="#ico-search" />
+          </svg>
+        </button>
+        <button
+          class="title-action"
+          id="fullscreen-btn"
+          title="全屏"
+          aria-label="全屏"
+        >
+          <svg class="icon">
+            <use href="#ico-expand" />
+          </svg>
+        </button>
+        <button
+          class="title-action"
+          id="settings-btn"
+          title="设置"
+          aria-label="设置"
+        >
+          <svg class="icon">
+            <use href="#ico-gear" />
+          </svg>
+        </button>
+      </div>
+      <div class="win-controls">
+        <button class="win-btn" id="min-btn" title="最小化" aria-label="最小化">
+          <svg width="11" height="11" viewBox="0 0 11 11">
+            <rect x="0" y="5" width="11" height="1" fill="currentColor" />
+          </svg>
+        </button>
+        <button class="win-btn" id="max-btn" title="最大化" aria-label="最大化">
+          <svg class="ic-max" width="11" height="11" viewBox="0 0 11 11">
+            <rect
+              x="0.5"
+              y="0.5"
+              width="10"
+              height="10"
+              fill="none"
+              stroke="currentColor"
+            />
+          </svg>
+          <svg class="ic-restore" width="11" height="11" viewBox="0 0 11 11">
+            <rect
+              x="0.5"
+              y="2.5"
+              width="8"
+              height="8"
+              fill="none"
+              stroke="currentColor"
+            />
+            <path
+              d="M2.5 2.5 V0.5 H10.5 V8.5 H8.5"
+              fill="none"
+              stroke="currentColor"
+            />
+          </svg>
+        </button>
+        <button
+          class="win-btn close"
+          id="close-btn"
+          title="关闭"
+          aria-label="关闭"
+        >
+          <svg width="11" height="11" viewBox="0 0 11 11">
+            <path
+              d="M0.5 0.5 L10.5 10.5 M10.5 0.5 L0.5 10.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.1"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="leftbar">
+      <button class="side-btn active" data-page="home">
+        <svg class="icon" style="width: 18px;height: 18px;">
+          <use href="#ico-house" />
+        </svg>
+        <span>首页</span>
+      </button>
+      <button class="side-btn" data-page="liked">
+        <svg class="icon" style="width: 18px;height: 18px;">
+          <use href="#ico-heart" />
+        </svg>
+        <span>我喜欢的音乐</span>
+      </button>
+      <button class="side-btn" data-page="collections">
+        <svg class="icon" style="width: 18px;height: 18px;">
+          <use href="#ico-folder" />
+        </svg>
+        <span>收藏</span>
+      </button>
+      <button class="side-btn side-local" data-page="local">
+        <svg class="icon" style="width: 18px;height: 18px;">
+          <use href="#ico-folder-open" />
+        </svg>
+        <span>本地音乐</span>
+      </button>
+      <button class="side-btn side-playlist" data-page="discover">
+        <svg class="icon" style="width: 18px;height: 18px;">
+          <use href="#ico-list" />
+        </svg>
+        <span>歌单</span>
+      </button>
+      <div class="side-section-row">
+        <div class="side-section-title">歌单</div>
+        <button
+          class="side-add-btn"
+          id="open-create-modal-btn"
+          title="新建歌单"
+        >
+          <svg class="icon">
+            <use href="#ico-plus" />
+          </svg>
+        </button>
+      </div>
+      <div id="side-playlists-scroll">
+        <div id="side-playlists"></div>
+        <div
+          class="side-section-row ne-only"
+          id="ne-playlists-section"
+          style="display:none;"
+        >
+          <div class="side-section-title">网易云歌单</div>
+          <button
+            id="ne-playlists-refresh"
+            class="side-add-btn"
+            title="刷新歌单"
+          >
+            <svg class="icon" style="width:12px;height:12px;">
+              <use href="#ico-rotate" />
+            </svg>
+          </button>
+        </div>
+        <div id="side-ne-playlists" class="ne-only" style="display:none;"></div>
+      </div>
+    </div>
+    <button id="leftbar-toggle" title="收起/展开侧栏">
+      <svg class="icon"><use href="#ico-chevron-down" /></svg>
+    </button>
+    <main id="app">
+      <section class="page active" id="page-home">
+        <div class="home-scroll">
+          <div class="home-greet">
+            <div>
+              <h1 id="home-greeting">你好</h1>
+              <p id="home-greet-sub">今天想听点什么？</p>
+            </div>
+            <span class="home-date" id="home-date"></span>
+          </div>
+
+          <div class="home-carousel">
+            <div class="home-carousel-track" id="home-carousel-track"></div>
+            <div class="home-carousel-dots" id="home-carousel-dots"></div>
+          </div>
+
+          <section class="home-section">
+            <div class="home-section-head">
+              <h2>最近播放</h2>
+              <button class="home-link-btn" id="home-recent-all">
+                查看全部
+              </button>
+            </div>
+            <div class="home-recent-row" id="home-recent-row"></div>
+            <div class="home-empty-tip" id="home-recent-empty">
+              还没有播放记录，先去听一首吧
+            </div>
+          </section>
+
+          <section class="home-section" id="home-daily-section">
+            <div class="home-section-head">
+              <h2>每日推荐</h2>
+              <div class="home-head-actions">
+                <button class="home-link-btn" id="home-sync-likes">同步红心</button>
+                <button class="home-link-btn" id="home-fm-play">私人 FM</button>
+                <button class="home-link-btn" id="home-daily-play">播放全部</button>
+              </div>
+            </div>
+            <div class="home-recent-row" id="home-daily-row"></div>
+            <div class="home-empty-tip" id="home-daily-empty">
+              登录网易云后每天为你推荐新歌
+            </div>
+          </section>
+
+          <section class="home-section" id="home-stats-section">
+            <div class="home-section-head">
+              <h2>听歌报告</h2>
+              <button class="home-link-btn" id="home-stats-open">
+                查看报告
+              </button>
+            </div>
+            <div class="home-stats-summary" id="home-stats-summary">
+              <div class="home-stat">
+                <strong id="home-stats-week">0 分钟</strong>
+                <span>近 7 天</span>
+              </div>
+              <div class="home-stat">
+                <strong id="home-stats-plays">0</strong>
+                <span>播放次数</span>
+              </div>
+              <div class="home-stat">
+                <strong id="home-stats-artist">—</strong>
+                <span>最常听</span>
+              </div>
+            </div>
+            <div class="home-stats-bars" id="home-stats-bars"></div>
+            <div class="home-empty-tip" id="home-stats-empty">
+              播放几首歌后，这里会生成你的听歌报告
+            </div>
+          </section>
+
+          <section class="home-section">
+            <div class="home-section-head">
+              <h2>推荐歌单</h2>
+              <div class="home-head-actions">
+                <button class="home-link-btn" id="home-discover-btn">发现</button>
+                <button
+                  class="home-icon-btn"
+                  id="home-refresh-btn"
+                  title="换一批"
+                >
+                  <svg class="icon">
+                    <use href="#ico-rotate" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="home-pl-row" id="home-pl-row"></div>
+            <div class="home-empty-tip" id="home-pl-empty">加载中…</div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="page-wall">
+        <div id="parse-tip"></div>
+        <section id="playlist-area">
+          <div id="playlist-head">
+            <div class="ph-left">
+              <svg class="icon">
+                <use href="#ico-list" />
+              </svg>
+              <span id="playlist-title">播放列表</span>
+              <span id="playlist-count">0 首</span>
+            </div>
+            <div class="ph-right">
+              <button
+                class="ph-btn"
+                id="ne-playlist-btn"
+                title="歌单详情 / 评论 / 收藏者"
+              >
+                <svg class="icon">
+                  <use href="#ico-circle-check" />
+                </svg>
+              </button>
+              <button
+                class="ph-btn"
+                id="refresh-btn"
+                title="刷新当前歌单（重新请求接口）"
+              >
+                <svg class="icon">
+                  <use href="#ico-rotate" />
+                </svg>
+              </button>
+              <button class="ph-btn" id="history-btn" title="已存歌单">
+                <svg class="icon">
+                  <use href="#ico-clock-rotate-left" />
+                </svg>
+              </button>
+              <div id="history-panel">
+                <div class="hp-title">已存歌单 <span>(本地缓存)</span></div>
+                <div id="history-list"></div>
+                <div id="history-empty">还没有缓存的歌单~</div>
+              </div>
+            </div>
+          </div>
+          <div id="list"></div>
+          <div id="empty-state">
+            <svg class="icon">
+              <use href="#ico-music" />
+            </svg>
+            <p>点击一个音乐开始播放吧</p>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" id="page-search">
+        <div class="page-panel">
+          <div class="search-page-top">
+            <div class="search-page-row">
+              <div class="search-page-bar">
+                <svg class="icon">
+                  <use href="#ico-search" />
+                </svg>
+                <input
+                  type="text"
+                  id="search-page-input"
+                  placeholder="搜索歌曲 / 歌手 / 歌单…"
+                  autocomplete="off"
+                />
+                <button class="primary-btn search-page-go" id="search-page-go">
+                  搜索
+                </button>
+              </div>
+              <div class="search-mode-switch" id="search-mode-switch">
+                <button
+                  class="search-mode-btn active"
+                  id="search-mode-keyword"
+                  data-mode="keyword"
+                >
+                  关键词搜索
+                </button>
+                <button
+                  class="search-mode-btn"
+                  id="search-mode-ai"
+                  data-mode="ai"
+                >
+                  AI 语义找歌
+                </button>
+              </div>
+            </div>
+            <div class="search-history" id="search-history">
+              <div class="search-history-head">
+                <span>搜索历史</span>
+                <button id="search-history-clear">清空</button>
+              </div>
+              <div class="search-history-list" id="search-history-list"></div>
+            </div>
+          </div>
+          <div class="page-head">
+            <div>
+              <h2 id="search-title">搜索结果</h2>
+              <p id="search-subtitle">输入关键词搜索,或切换 AI 语义找歌</p>
+            </div>
+            <div class="page-head-actions">
+              <button class="home-link-btn" id="search-hot-btn">热搜</button>
+              <span id="search-count">0 首</span>
+            </div>
+          </div>
+          <div class="search-sources" id="search-sources"></div>
+          <div class="search-tabs" id="search-tabs">
+            <button class="search-tab active" data-kind="song">单曲</button>
+            <button class="search-tab" data-kind="playlist">歌单</button>
+            <button class="search-tab" data-kind="mv">MV</button>
+          </div>
+          <div class="content-song-list" id="search-list"></div>
+          <div class="search-card-grid" id="search-playlist-list"></div>
+          <div class="search-card-grid" id="search-mv-list"></div>
+          <div class="search-card-grid" id="search-bili-list"></div>
+          <div class="page-empty" id="search-empty">
+            <svg class="icon">
+              <use href="#ico-search" />
+            </svg>
+            <p>输入关键词搜索歌曲</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-liked">
+        <div class="page-panel">
+          <div class="page-head">
+            <div>
+              <h2>我喜欢的音乐</h2>
+              <p>点歌曲卡片上的爱心会收藏到这里</p>
+            </div>
+            <div class="page-head-actions">
+              <button
+                class="batch-toggle-btn"
+                data-page="liked"
+                title="批量管理"
+              >
+                <svg class="icon">
+                  <use href="#ico-list-check" />
+                </svg>
+              </button>
+              <span id="liked-count">0 首</span>
+            </div>
+          </div>
+          <div class="content-song-list" id="liked-list"></div>
+          <div class="page-empty" id="liked-empty">
+            <svg class="icon">
+              <use href="#ico-heart" />
+            </svg>
+            <p>还没有喜欢的音乐</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-local">
+        <div class="page-panel">
+          <div class="page-head">
+            <div>
+              <h2>本地音乐</h2>
+              <p id="local-subtitle">扫描本地文件夹，建立你自己的曲库</p>
+            </div>
+            <div class="page-head-actions local-controls">
+              <input
+                class="form-input"
+                id="local-search"
+                type="text"
+                placeholder="搜索歌名 / 歌手"
+              />
+              <select class="lyric-vis-select" id="local-sort">
+                <option value="default">默认顺序</option>
+                <option value="name">按歌名</option>
+                <option value="artist">按歌手</option>
+              </select>
+              <button class="ghost-btn" id="local-pick-btn">选择文件夹</button>
+              <button class="ghost-btn" id="local-refresh-btn">刷新</button>
+            </div>
+          </div>
+          <div class="content-song-list" id="local-list"></div>
+          <div class="page-empty" id="local-empty">
+            <svg class="icon">
+              <use href="#ico-folder-open" />
+            </svg>
+            <p>本地暂无歌曲,点击「选择文件夹」开始扫描</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-collections">
+        <div class="collection-main">
+          <div id="collection-detail-empty" class="page-empty">
+            <svg class="icon">
+              <use href="#ico-folder-plus" />
+            </svg>
+            <p>还没有歌单,点左下角"新建歌单"创建</p>
+          </div>
+          <div id="collection-detail">
+            <div class="collection-hero">
+              <div id="collection-cover-preview"></div>
+              <div class="collection-meta">
+                <h2 id="collection-title">未选择歌单</h2>
+                <p id="collection-description">从左侧选择歌单后查看歌曲</p>
+                <span id="collection-count">0 首</span>
+                <div style="position: absolute;right: 20px;">
+                  <button
+                    class="collection-action-btn batch-toggle-btn"
+                    data-page="collection"
+                    title="批量管理"
+                  >
+                    <svg class="icon">
+                      <use href="#ico-list-check" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="content-song-list" id="collection-song-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-discover">
+        <div class="page-head">
+          <div>
+            <h2 id="discover-title">推荐歌单</h2>
+            <p id="discover-subtitle">根据你的喜好推荐</p>
+          </div>
+          <button class="ph-btn" id="discover-refresh-btn" title="刷新">
+            <svg class="icon">
+              <use href="#ico-rotate" />
+            </svg>
+          </button>
+        </div>
+        <div class="discover-tabs">
+          <button class="discover-tab active" data-tab="recommend">
+            推荐歌单
+          </button>
+          <button class="discover-tab" data-tab="toplist">排行榜</button>
+        </div>
+        <div id="discover-grid" class="discover-grid"></div>
+        <div id="discover-loading" class="discover-loading">加载中…</div>
+        <div id="discover-empty" class="page-empty" style="display:none;">
+          <svg class="icon">
+            <use href="#ico-list" />
+          </svg>
+          <p>暂无数据</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 设置弹窗（VS Code 风格：左侧分类导航 + 右侧内容） -->
+    <div class="modal-overlay" id="modal-listen-stats">
+      <div class="modal listen-stats-modal">
+        <div class="modal-head">
+          <h3>听歌报告</h3>
+          <button class="modal-close" id="close-listen-stats" title="关闭">
+            <svg class="icon"><use href="#ico-xmark" /></svg>
+          </button>
+        </div>
+        <div class="modal-body listen-stats-body">
+          <div class="listen-summary-grid">
+            <div class="listen-summary-card">
+              <strong id="listen-total">0 分钟</strong>
+              <span>累计播放</span>
+            </div>
+            <div class="listen-summary-card">
+              <strong id="listen-plays">0</strong>
+              <span>播放次数</span>
+            </div>
+            <div class="listen-summary-card">
+              <strong id="listen-songs-count">0</strong>
+              <span>听过的歌</span>
+            </div>
+            <div class="listen-summary-card">
+              <strong id="listen-streak">0 天</strong>
+              <span>连续收听</span>
+            </div>
+          </div>
+          <div class="listen-chart-head">
+            <span>近 7 天</span>
+            <span id="listen-range-total">0 分钟</span>
+          </div>
+          <div class="listen-chart" id="listen-chart"></div>
+          <div class="listen-columns">
+            <div class="listen-panel">
+              <h4>常听歌手</h4>
+              <ol id="listen-artists"></ol>
+            </div>
+            <div class="listen-panel">
+              <h4>常听歌曲</h4>
+              <ol id="listen-songs"></ol>
+            </div>
+          </div>
+          <div class="listen-panel">
+            <h4>最近播放</h4>
+            <div class="listen-recent" id="listen-recent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-settings">
+      <div class="modal settings-modal">
+        <div class="settings-nav">
+          <div class="settings-nav-title">设置</div>
+          <button class="settings-nav-item active" data-tab="appearance">
+            外观
+          </button>
+          <button class="settings-nav-item" data-tab="playback">
+            播放与下载
+          </button>
+          <button class="settings-nav-item" data-tab="lyrics">歌词</button>
+          <button class="settings-nav-item" data-tab="personal">个性化</button>
+          <button class="settings-nav-item" data-tab="plugins">插件库</button>
+          <button class="settings-nav-item" data-tab="ai">AI工具</button>
+          <button class="settings-nav-item" data-tab="hotkeys">快捷键</button>
+          <button class="settings-nav-item" data-tab="account">账户</button>
+          <button class="settings-nav-item" data-tab="about">关于</button>
+        </div>
+        <div class="settings-main">
+          <div class="settings-main-head">
+            <h3 id="settings-panel-title">外观</h3>
+            <button class="modal-close" id="close-settings-modal" title="关闭">
+              <svg class="icon">
+                <use href="#ico-xmark" />
+              </svg>
+            </button>
+          </div>
+          <div class="settings-body">
+            <section class="settings-section active" data-tab="appearance">
+              <div class="setting-card">
+                <div>
+                  <h3>界面语言</h3>
+                  <p>切换后立即生效，英文词典覆盖主要界面</p>
+                </div>
+                <select class="lyric-vis-select" id="app-language-select">
+                  <option value="zh">简体中文</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>背景图片</h3>
+                  <p>选择本地图片后会存储在本机</p>
+                </div>
+                <div style="display: flex;gap: 10px;">
+                  <label class="file-picker">
+                    <svg class="icon">
+                      <use href="#ico-image" />
+                    </svg>
+                    <span>选择本地背景</span>
+                    <input type="file" id="background-file" accept="image/*" />
+                  </label>
+                  <button class="ghost-btn" id="reset-background-btn">
+                    恢复默认背景
+                  </button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>音乐墙模式</h3>
+                </div>
+                <label class="toggle-switch" id="mosaic-toggle">
+                  <input type="checkbox" id="mosaic-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>音乐墙样式</h3>
+                  <p>可选墙样式与已安装的样式插件；切换时有过渡动画</p>
+                </div>
+                <div class="setting-controls">
+                  <select id="wall-style-select">
+                    <option value="mosaic">马赛克封面墙</option>
+                  </select>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>音乐墙背景</h3>
+                  <p>自定义音乐墙模式的背景图,可叠加模糊、遮罩与灰度</p>
+                </div>
+                <div style="display: flex;gap: 10px;">
+                  <label class="file-picker">
+                    <svg class="icon">
+                      <use href="#ico-image" />
+                    </svg>
+                    <span>选择图片</span>
+                    <input type="file" id="wall-bg-file" accept="image/*" />
+                  </label>
+                  <button class="ghost-btn" id="wall-bg-reset-btn">清除</button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>背景模糊</h3>
+                  <p>音乐墙背景的毛玻璃模糊程度</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="wall-bg-blur-range"
+                    min="0"
+                    max="40"
+                    step="1"
+                    value="12"
+                  />
+                  <span class="setting-value" id="wall-bg-blur-value"
+                    >12 px</span
+                  >
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>背景遮罩</h3>
+                  <p>在背景上叠一层暗色遮罩,提升封面可读性</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="wall-bg-mask-range"
+                    min="0"
+                    max="85"
+                    step="5"
+                    value="35"
+                  />
+                  <span class="setting-value" id="wall-bg-mask-value">35%</span>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>背景灰度</h3>
+                  <p>降低背景色彩饱和度(100%为完全黑白)</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="wall-bg-gray-range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value="0"
+                  />
+                  <span class="setting-value" id="wall-bg-gray-value">0%</span>
+                </div>
+              </div>
+              <div class="settings-group-title">封面颜色主题</div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词颜色跟随封面</h3>
+                  <p>
+                    从封面提取 2~4 个色值,生成歌词渐变并输入可视化渲染管线
+                  </p>
+                </div>
+                <label class="toggle-switch" id="theme-on-toggle">
+                  <input type="checkbox" id="theme-on-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>切歌自动取色</h3>
+                  <p>关闭后锁定当前配色,切歌不再重新提取</p>
+                </div>
+                <label class="toggle-switch" id="theme-auto-toggle">
+                  <input type="checkbox" id="theme-auto-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>渐变流动</h3>
+                  <p>歌词高亮行的渐变颜色随时间缓慢流动</p>
+                </div>
+                <label class="toggle-switch" id="theme-flow-toggle">
+                  <input type="checkbox" id="theme-flow-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>当前配色</h3>
+                  <p>封面颜色主题预览</p>
+                  <div class="theme-preview">
+                    <div class="theme-preview-bar" id="theme-preview-bar"></div>
+                    <div class="theme-swatches" id="theme-swatches"></div>
+                  </div>
+                </div>
+                <div class="setting-controls">
+                  <button class="ghost-btn" id="theme-repick-btn">
+                    重新取色
+                  </button>
+                  <button class="ghost-btn" id="theme-save-preset-btn">
+                    保存为预设
+                  </button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>样式预设</h3>
+                  <p>保存的配色方案，点击应用即锁定使用</p>
+                  <div class="theme-preset-list" id="theme-preset-list"></div>
+                </div>
+              </div>
+
+              <div class="setting-card">
+                <div>
+                  <h3>配置备份</h3>
+                  <p>导出/导入外观、歌词与播放设置（不含登录信息）</p>
+                </div>
+                <div style="display: flex;gap: 10px;">
+                  <button class="ghost-btn" id="settings-export-btn">
+                    导出配置
+                  </button>
+                  <button class="ghost-btn" id="settings-import-btn">
+                    导入配置
+                  </button>
+                  <input
+                    type="file"
+                    id="settings-import-file"
+                    accept="application/json,.json"
+                    hidden
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="playback">
+              <div class="setting-card">
+                <div>
+                  <h3>音频输出设备</h3>
+                  <p>默认跟随 Windows 输出自动切换，插入耳机/新扬声器会尽量从当前位置接上；也可固定某台设备</p>
+                </div>
+                <div class="setting-controls audio-output-controls">
+                  <select class="lyric-vis-select" id="audio-output-device">
+                    <option value="">系统默认设备（自动跟随）</option>
+                  </select>
+                  <button class="ghost-btn" id="audio-output-refresh-btn">重新检测</button>
+                </div>
+              </div>
+              <div class="setting-card setting-card-column fx-card">
+                <div class="fx-head">
+                  <div>
+                    <h3>音效链</h3>
+                    <p>在 EQ 后串联高通、低通、驱动、降 bit、空间与压缩；用于磁带、电台等质感</p>
+                  </div>
+                  <label class="toggle-switch" id="fx-toggle">
+                    <input type="checkbox" id="fx-enabled" />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="fx-preset-row">
+                  <span class="fx-label">预设</span>
+                  <select class="lyric-vis-select" id="fx-preset">
+                    <option value="flat">原声</option>
+                    <option value="lofi">磁带</option>
+                    <option value="radio">电台</option>
+                    <option value="hall">大厅</option>
+                    <option value="vocal">人声</option>
+                    <option value="bass">低频</option>
+                  </select>
+                  <button class="ghost-btn" id="fx-reset-btn">重置音效</button>
+                </div>
+                <div class="fx-grid">
+                  <label class="fx-row"><span>高通</span><input type="range" id="fx-highpass" min="20" max="800" step="10" value="20"><b id="fx-highpass-value">20 Hz</b></label>
+                  <label class="fx-row"><span>低通</span><input type="range" id="fx-lowpass" min="2000" max="20000" step="100" value="20000"><b id="fx-lowpass-value">20 kHz</b></label>
+                  <label class="fx-row"><span>驱动</span><input type="range" id="fx-drive" min="0" max="100" step="1" value="0"><b id="fx-drive-value">0%</b></label>
+                  <label class="fx-row"><span>降 bit</span><input type="range" id="fx-crush" min="0" max="100" step="1" value="0"><b id="fx-crush-value">0%</b></label>
+                  <label class="fx-row"><span>空间</span><input type="range" id="fx-space" min="0" max="100" step="1" value="0"><b id="fx-space-value">0%</b></label>
+                  <label class="fx-row"><span>宽度</span><input type="range" id="fx-width" min="25" max="200" step="1" value="100"><b id="fx-width-value">100%</b></label>
+                  <label class="fx-row"><span>压缩</span><input type="range" id="fx-punch" min="0" max="100" step="1" value="0"><b id="fx-punch-value">0%</b></label>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>记忆播放</h3>
+                  <p>记住每首歌的播放进度，下次播放时从上次位置继续</p>
+                </div>
+                <label class="toggle-switch" id="memory-play-toggle">
+                  <input type="checkbox" id="memory-play-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌曲淡入淡出</h3>
+                  <p>切歌、暂停和继续播放时平滑过渡音量，避免突兀的爆音</p>
+                </div>
+                <label class="toggle-switch" id="fade-toggle">
+                  <input type="checkbox" id="fade-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card" id="download-settings-card">
+                <div>
+                  <h3>下载设置</h3>
+                  <p>选择音频下载的默认保存位置</p>
+                </div>
+                <div style="display: flex;gap: 10px;">
+                  <label class="file-picker" id="download-path-picker">
+                    <svg class="icon">
+                      <use href="#ico-folder" />
+                    </svg>
+                    <span id="download-path-name">选择位置</span>
+                  </label>
+                  <div
+                    class="setting-hint"
+                    id="download-path-display"
+                    style="display:none"
+                  ></div>
+                </div>
+              </div>
+              <div class="setting-card" id="download-lrc-card">
+                <div>
+                  <h3>自动保存歌词</h3>
+                  <p>下载音乐时自动保存同名的 .lrc 歌词文件</p>
+                </div>
+                <label class="toggle-switch" id="download-lrc-toggle">
+                  <input type="checkbox" id="download-lrc-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="lyrics">
+              <div class="settings-group-title">歌词样式</div>
+                            <div class="setting-card setting-card-column lyric-style-card">
+                <div class="lyric-style-head">
+                  <div>
+                    <h3>歌词样式</h3>
+                    <p>选择后即时切换，歌词页会实时预览效果</p>
+                  </div>
+                  <!-- <span class="lyric-style-tip">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="#ico-sparkle" />
+                    </svg>
+                    支持 AI 主题
+                  </span> -->
+                </div>
+                                                <select id="vis-style-select" class="lyric-vis-select">
+                  <option value="off">普通 · 常规滚动歌词</option>
+                  <option value="flow">流光 · 逐字流光</option>
+                  <option value="classic">Luminous · 辉光脉冲</option>
+                  <option value="tilt">Tilt · 倾斜景深</option>
+                  <option value="riser">Riser · 逐字上浮</option>
+                  <option value="scatter">Scatter · 散字浮游</option>
+                  <option value="shuttle">Shuttle · 穿梭飞行</option>
+                  <option value="weave">Weave · 舞线</option>
+                  <option value="typewriter">Typewriter · 打字数位</option>
+                  <option value="tunnel">Tunnel · 字幕隧道</option>
+                  <option value="accent">Accent · 重音加粗</option>
+                  <option value="ink">Ink · 水墨晕开</option>
+                  <option value="duo">Duo · 双轨对唱</option>
+                  <option value="card">Card · 卡片翻页</option>
+                  <!-- <option value="claddagh" disabled>Claddagh · 未上线</option>
+                  <option value="pendolo" disabled>Pendolo · 未上线</option>
+                  <option value="partita" disabled>Partita · 未上线</option>
+                  <option value="nebula" disabled>Nebula · 未上线</option>
+                  <option value="glass" disabled>Glass · 未上线</option>
+                  <option value="aurora" disabled>Aurora · 未上线</option> -->
+                </select>
+              </div>
+              <!-- <div class="setting-card">
+                <div>
+                  <h3>硬件加速</h3>
+                  <p>用 WebGL GPU 渲染歌词（重力抛射、穿梭 Z 轴重度等）；关闭后回退到现有实现，可随时还原</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="hw-accel-check" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div> -->
+              <div class="setting-card">
+                <div>
+                  <h3>视觉动效强度</h3>
+                  <p>控制视觉歌词的辉光、模糊与入场动画幅度</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="vis-intensity-range"
+                    min="0.5"
+                    max="1.6"
+                    step="0.05"
+                    value="1"
+                  />
+                  <span class="setting-value" id="vis-intensity-value"
+                    >1.00×</span
+                  >
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>流光歌词发光</h3>
+                  <p>逐字流光扫过时的辉光效果</p>
+                </div>
+                <label class="toggle-switch" id="flow-glow-toggle">
+                  <input type="checkbox" id="flow-glow-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词行纵深模糊</h3>
+                  <p>非活跃歌词行按距离模糊衰减</p>
+                </div>
+                <label class="toggle-switch" id="flow-blur-toggle">
+                  <input type="checkbox" id="flow-blur-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-card" id="lyric-vis-personal-toggle">
+                <div>
+                  <h3>歌词样式微调</h3>
+                  <p>按当前歌词样式调整字号、虚化、动效强度</p>
+                </div>
+                <label class="toggle-enter" id="lyric-vis-personal-arrow">
+                  <svg class="icon">
+                    <use href="#ico-chevron-down" />
+                  </svg>
+                </label>
+              </div>
+              <div class="pv-personal-panel" id="lyric-vis-personal-panel">
+                <div class="pv-personal-current" id="lyric-vis-personal-current"></div>
+                <div class="pv-personal-params" id="lyric-vis-personal-params"></div>
+              </div>
+
+              <div class="settings-group-title">音频可视化</div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词可视化</h3>
+                  <p>歌词页背景的实时音频可视化样式</p>
+                </div>
+                <div class="setting-controls">
+                  <select class="lyric-vis-select" id="pv-style-select">
+                    <option value="off">关闭</option>
+                    <option value="minimal">极简</option>
+                    <option value="spectrum">频谱条</option>
+                    <option value="radial">圆形频谱</option>
+                    <option value="polar">极坐标频谱环</option>
+                    <option value="hex">六边形频谱</option>
+                    <option value="waveform">波形</option>
+                    <option value="terrain">频谱地形</option>
+                    <option value="water">波形水幕</option>
+                    <option value="particle">粒子</option>
+                    <option value="vinyl">黑胶唱片</option>
+                  </select>
+                </div>
+              </div>
+              <div id="vinyl-sticker-section" style="display:none">
+                <div class="setting-card">
+                  <div>
+                    <h3>唱片贴图</h3>
+                    <p>给黑胶唱片叠加图片或 GIF，跟着唱片一起旋转；支持多张</p>
+                  </div>
+                  <div class="setting-controls">
+                    <button class="ghost-btn" id="vinyl-sticker-pick" type="button">添加图片</button>
+                    <button class="ghost-btn" id="vinyl-sticker-clear" type="button">清空</button>
+                    <input
+                      type="file"
+                      id="vinyl-sticker-file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                    />
+                  </div>
+                </div>
+                <div class="vinyl-sticker-list" id="vinyl-sticker-list"></div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>星空背景</h3>
+                  <p>歌词页叠加缓慢漂移的星尘粒子</p>
+                </div>
+                <label class="toggle-switch" id="pv-starfield-toggle">
+                  <input type="checkbox" id="pv-starfield-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>节拍动效</h3>
+                  <p>检测鼓点,触发震屏、歌词缩放与粒子动效</p>
+                </div>
+                <label class="toggle-switch" id="pv-beatfx-toggle">
+                  <input type="checkbox" id="pv-beatfx-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-card">
+                <div>
+                  <h3>可视化装饰</h3>
+                  <p>叠加在歌词页上的趣味装饰</p>
+                </div>
+                <div class="setting-controls">
+                  <select class="lyric-vis-select" id="decor-style-select">
+                    <option value="off">关闭</option>
+                    <option value="jelly">音浪水母 · 水母群</option>
+                    <option value="galaxy">声控星空 · 星尘流星</option>
+                    <option value="ripple">水滴涟漪 · 鼓点水波</option>
+                    <option value="monster">节拍小怪兽</option>
+                    <option value="garden">声波花园 · 声波花</option>
+                    <option value="all" disabled>全部装饰</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-card">
+                <div>
+                  <h3>自定义图片装饰</h3>
+                  <p>上传一张图片(支持 GIF 动图),等比缩放并随鼓点呼吸;位置在下方"装饰微调"里拖动设置</p>
+                </div>
+                <label class="toggle-switch" id="decor-image-toggle">
+                  <input type="checkbox" id="decor-image-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-card">
+                <div class="decor-image-preview" id="decor-image-thumb"></div>
+                <div class="decor-image-tools">
+                  <span class="decor-image-meta" id="decor-image-meta">未选择图片</span>
+                  <div class="decor-image-actions">
+                    <button class="ghost-btn" type="button" id="decor-image-pick">选择图片</button>
+                    <button class="ghost-btn" type="button" id="decor-image-clear">清除</button>
+                  </div>
+                  <input type="file" id="decor-image-file" accept="image/*" hidden />
+                </div>
+              </div>
+
+              <div class="setting-card">
+                <div>
+                  <h3>自定义图片粒子</h3>
+                  <p>粒子贴图支持图片/GIF,围绕定位点漂浮上浮淡出;无贴图则fallback为主题色光点.</p>
+                </div>
+                <label class="toggle-switch" id="decor-particle-toggle">
+                  <input type="checkbox" id="decor-particle-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-card">
+                <div class="decor-image-preview" id="decor-particle-thumb"></div>
+                <div class="decor-image-tools">
+                  <span class="decor-image-meta" id="decor-particle-meta">未选择图片</span>
+                  <div class="decor-image-actions">
+                    <button class="ghost-btn" type="button" id="decor-particle-pick">选择图片</button>
+                    <button class="ghost-btn" type="button" id="decor-particle-clear">清除</button>
+                  </div>
+                  <input type="file" id="decor-particle-file" accept="image/*" hidden />
+                </div>
+              </div>
+
+              <div class="setting-card" id="decor-personal-toggle">
+                <div>
+                  <h3>装饰微调</h3>
+                  <p>按已开启的装饰逐项调整，每种装饰的参数各不相同</p>
+                </div>
+                <label class="toggle-enter" id="decor-personal-arrow">
+                  <svg class="icon">
+                    <use href="#ico-chevron-down" />
+                  </svg>
+                </label>
+              </div>
+              <div class="pv-personal-panel" id="decor-personal-panel">
+                <div class="pv-personal-current" id="decor-personal-current"></div>
+                <div class="pv-personal-params" id="decor-personal-params"></div>
+              </div>
+              <div class="settings-group-title">AI 动态歌词</div>
+              <div class="setting-card">
+                <div>
+                  <h3>AI PV 开关</h3>
+                  <p>播放时自动按歌词生成装饰、粒子与文字动效;关闭后停止渲染</p>
+                </div>
+                <label class="toggle-switch" id="ai-pv-toggle">
+                  <input type="checkbox" id="ai-pv-enabled" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="ai-pv-status" id="ai-pv-status">等待播放</div>
+              <div class="setting-card">
+                <div>
+                  <h3>音频响应</h3>
+                  <p>歌词辉光与背景光斑随音乐电平律动</p>
+                </div>
+                <label class="toggle-switch" id="audio-react-toggle">
+                  <input type="checkbox" id="audio-react-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>音频响应强度</h3>
+                  <p>调节随音乐起伏的幅度(过大可能影响阅读)</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="audio-gain-range"
+                    min="0.4"
+                    max="1.6"
+                    step="0.05"
+                    value="1"
+                  />
+                  <span class="setting-value" id="audio-gain-value">1.00×</span>
+                </div>
+              </div>
+
+              <div class="settings-group-title">歌词页背景</div>
+              <div class="setting-card">
+                <div>
+                  <h3>自定义背景图</h3>
+                  <p>上传后歌词页使用自定义背景</p>
+                </div>
+                <div class="setting-controls">
+                  <span class="setting-value" id="lyric-bg-name">未设置</span>
+                  <button class="ghost-btn" id="lyric-bg-upload-btn">
+                    上传图片
+                  </button>
+                  <button
+                    class="ghost-btn"
+                    id="lyric-bg-remove-btn"
+                    style="display: none;"
+                  >
+                    移除
+                  </button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>背景模糊</h3>
+                  <p>自定义背景图的模糊程度</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="lyric-bg-blur-range"
+                    min="0"
+                    max="40"
+                    step="1"
+                    value="8"
+                  />
+                  <span class="setting-value" id="lyric-bg-blur-value"
+                    >8px</span
+                  >
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>背景暗度</h3>
+                  <p>给背景添加灰度遮罩</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="lyric-bg-dim-range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value="45"
+                  />
+                  <span class="setting-value" id="lyric-bg-dim-value">45%</span>
+                </div>
+              </div>
+
+              <div class="settings-group-title">字体与排版</div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词字号缩放</h3>
+                  <p>作用于所有歌词样式</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="lyric-scale-range"
+                    min="0.8"
+                    max="1.4"
+                    step="0.05"
+                    value="1"
+                  />
+                  <span class="setting-value" id="lyric-scale-value"
+                    >1.00×</span
+                  >
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词行间距</h3>
+                  <p>
+                    控制流光/普通歌词每一行之间的垂直间距(同步桌面歌词)
+                  </p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="lyric-gap-range"
+                    min="10"
+                    max="120"
+                    step="2"
+                    value="30"
+                  />
+                  <span class="setting-value" id="lyric-gap-value">30 px</span>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词对齐</h3>
+                  <p>普通歌词的水平对齐方式</p>
+                </div>
+                <select class="lyric-vis-select" id="lyric-align-select">
+                  <option value="left">左对齐</option>
+                  <option value="center" selected>居中</option>
+                  <option value="right">右对齐</option>
+                </select>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词字重</h3>
+                  <p>控制普通歌词的字体粗细</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="lyric-weight-range"
+                    min="300"
+                    max="800"
+                    step="100"
+                    value="500"
+                  />
+                  <span class="setting-value" id="lyric-weight-value">500</span>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>自定义中文字体</h3>
+                  <p>导入 .ttf/.otf/.woff 字体文件</p>
+                </div>
+                <div class="setting-controls">
+                  <span class="setting-value" id="custom-font-name"
+                    >未导入</span
+                  >
+                  <button class="ghost-btn" id="custom-font-upload-btn">
+                    上传字体
+                  </button>
+                  <button
+                    class="ghost-btn"
+                    id="custom-font-remove-btn"
+                    style="display: none;"
+                  >
+                    移除
+                  </button>
+                </div>
+              </div>
+              <div class="setting-card setting-card-column">
+                <div>
+                  <h3>CDN 字体</h3>
+                  <p>
+                    支持字体 CSS 地址(如 Google Fonts / jsDelivr)和.woff2/.woff/.ttf/.otf字体文件直链;
+                    会自动解析字体名,本地字体和CDN字体都可随时切换,并保留最近使用记录
+                  </p>
+                </div>
+                <div class="cdn-font-form">
+                  <input
+                    class="setting-text-input"
+                    id="cdn-font-url"
+                    type="text"
+                    placeholder="字体 CSS 或字体文件直链 https://...woff2"
+                  />
+                  <input
+                    class="setting-text-input"
+                    id="cdn-font-family"
+                    type="text"
+                    placeholder="字体名称(留空自动识别)"
+                    autocomplete="off"
+                  />
+                  <button class="ghost-btn" id="cdn-font-add-btn">添加</button>
+                </div>
+                <div class="cdn-font-history" id="cdn-font-history"></div>
+              </div>
+
+              <div class="settings-group-title">歌词时序</div>
+              <div class="setting-card">
+                <div>
+                  <h3>歌词时间偏移</h3>
+                  <p>正值让歌词延后出现,负值提前,单位毫秒</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="lyric-offset-range"
+                    min="-500"
+                    max="500"
+                    step="50"
+                    value="0"
+                  />
+                  <span class="setting-value" id="lyric-offset-value"
+                    >0 ms</span
+                  >
+                </div>
+              </div>
+              <div class="settings-group-title">歌词来源</div>
+              <div class="setting-card">
+                <div>
+                  <h3>逐字歌词源</h3>
+                  <p>AMLL TTML PB 支持词级 begin/end、翻译、罗马音与背景和声</p>
+                </div>
+                <div class="setting-controls lyric-source-controls">
+                  <select class="lyric-vis-select" id="lyric-source-mode">
+                    <option value="auto">自动（本地优先）</option>
+                    <option value="amll">AMLL TTML PB 优先</option>
+                    <option value="local">仅本地歌词</option>
+                  </select>
+                  <label class="file-picker">
+                    <svg class="icon"><use href="#ico-music"></use></svg>
+                    <span>导入 TTML</span>
+                    <input type="file" id="lyric-ttml-file" accept=".ttml,application/ttml+xml,text/xml" />
+                  </label>
+                </div>
+              </div>
+              <div class="settings-group-title">歌词过滤</div>
+              <div class="setting-card">
+                <div>
+                  <h3>过滤歌词信息行</h3>
+                  <p>自动隐藏“作词/作曲/制作人”等非歌词行</p>
+                </div>
+                <label class="toggle-switch" id="lyric-filter-toggle">
+                  <input type="checkbox" id="lyric-filter-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>开头署名处理</h3>
+                  <p>仅处理开头连续的staff credits块,不会误伤正文里的冒号</p>
+                </div>
+                <select class="lyric-vis-select" id="lyric-staff-policy">
+                  <option value="smart">智能</option>
+                  <option value="hide">隐藏</option>
+                  <option value="keep">保留</option>
+                </select>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>最短停留</h3>
+                  <p>智能策略下,前奏短于该时长时隐藏开头署名</p>
+                </div>
+                <div class="setting-controls">
+                  <input type="range" id="lyric-staff-dwell" min="500" max="5000" step="100" value="1500" />
+                  <span class="setting-value" id="lyric-staff-dwell-value">1.5s</span>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>过滤规则(正则)</h3>
+                  <p>留空使用默认规则,修改后立即生效</p>
+                </div>
+                <input
+                  class="setting-text-input"
+                  id="lyric-filter-input"
+                  type="text"
+                  placeholder="默认：作词|作曲|编曲…"
+                />
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="hotkeys">
+              <div class="setting-card">
+                <div>
+                  <h3>全局热键</h3>
+                  <p>点击按键后按下新组合键修改</p>
+                </div>
+                <div class="hotkey-list">
+                  <div class="hotkey-row">
+                    <span class="hotkey-label">播放/暂停</span>
+                    <button
+                      class="hotkey-btn"
+                      data-action="playPause"
+                      id="hotkey-play-pause"
+                    >
+                      <span class="hotkey-text">未设置</span>
+                    </button>
+                  </div>
+                  <div class="hotkey-row">
+                    <span class="hotkey-label">上一首</span>
+                    <button
+                      class="hotkey-btn"
+                      data-action="prev"
+                      id="hotkey-prev"
+                    >
+                      <span class="hotkey-text">未设置</span>
+                    </button>
+                  </div>
+                  <div class="hotkey-row">
+                    <span class="hotkey-label">下一首</span>
+                    <button
+                      class="hotkey-btn"
+                      data-action="next"
+                      id="hotkey-next"
+                    >
+                      <span class="hotkey-text">未设置</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="account">
+              <div class="setting-card">
+                <div>
+                  <div id="ne-login-text">
+                    <h3>网易云登录</h3>
+                    <p id="ne-login-status">未登录</p>
+                  </div>
+                  <div
+                    class="ne-user-box"
+                    id="ne-user-box"
+                    style="display:none"
+                  >
+                    <div class="ne-user-row">
+                      <img
+                        class="ne-avatar"
+                        id="ne-avatar"
+                        src=""
+                        alt="avatar"
+                      />
+                      <div class="ne-user-info">
+                        <div class="ne-user-top">
+                          <span class="ne-nickname" id="ne-nickname">--</span>
+                          <span
+                            class="ne-vip-badge"
+                            id="ne-vip-badge"
+                            style="display:none;"
+                          ></span>
+                        </div>
+                        <div class="ne-user-meta">
+                          <span class="ne-level-badge" id="ne-level-badge"
+                            >Lv.0</span
+                          >
+                          <span class="ne-user-stats" style="display:none;">
+                            <span id="ne-listen-count">0</span> 首听过
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ne-user-stats-row">
+                      <div class="ne-stat-item">
+                        <span class="ne-stat-num" id="ne-stat-follows">0</span>
+                        <span class="ne-stat-label">关注</span>
+                      </div>
+                      <div class="ne-stat-item">
+                        <span class="ne-stat-num" id="ne-stat-fans">0</span>
+                        <span class="ne-stat-label">粉丝</span>
+                      </div>
+                      <div class="ne-stat-item">
+                        <span class="ne-stat-num" id="ne-stat-playlists"
+                          >0</span
+                        >
+                        <span class="ne-stat-label">歌单</span>
+                      </div>
+                    </div>
+                    <button
+                      class="ghost-btn ne-user-center-btn"
+                      id="ne-user-center-btn"
+                    >
+                      听歌排行/云盘/关注
+                    </button>
+                  </div>
+                </div>
+                <button class="ghost-btn" id="ne-login-btn">扫码登录</button>
+              </div>
+              <div class="setting-card" id="kg-login-card" style="display:none">
+                <div>
+                  <div id="kg-login-text">
+                    <h3>酷狗音乐登录</h3>
+                    <p id="kg-login-status">未登录</p>
+                  </div>
+                  <div class="ne-user-box" id="kg-user-box" style="display:none">
+                    <div class="ne-user-row">
+                      <img
+                        class="ne-avatar"
+                        id="kg-avatar"
+                        src=""
+                        alt="avatar"
+                      />
+                      <div class="ne-user-info">
+                        <div class="ne-user-top">
+                          <span class="ne-nickname" id="kg-nickname">--</span>
+                          <span
+                            class="ne-vip-badge"
+                            id="kg-vip-badge"
+                            style="display:none"
+                            >VIP</span
+                          >
+                        </div>
+                        <div
+                          class="kg-vip-expire"
+                          id="kg-vip-expire"
+                          style="display:none"
+                        ></div>
+                      </div>
+                    </div>
+                    <button
+                      class="ghost-btn"
+                      id="kg-reauth-btn"
+                      style="display:none;margin-top:6px;font-size:12px;padding:4px 10px"
+                    >
+                      重新授权
+                    </button>
+                  </div>
+                </div>
+                <button class="ghost-btn" id="kg-login-btn">扫码登录</button>
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="about">
+              <div class="setting-card">
+                <div>
+                  <h3>结构化资料库</h3>
+                  <p id="db-stats">本地曲目与歌词索引会存入安装目录下的结构化文件(MD5校验+混淆)</p>
+                  <p id="db-path" class="db-path">保存位置:读取中…</p>
+                </div>
+                <div class="setting-controls">
+                  <button class="ghost-btn" id="db-rebuild-btn">重建索引</button>
+                  <button class="ghost-btn" id="db-clear-btn">清空数据库</button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>新手引导</h3>
+                  <p>聚光灯式分步介绍主要区域</p>
+                </div>
+                <div class="setting-controls">
+                  <label class="toggle-switch" id="ponder-auto-toggle">
+                    <input type="checkbox" id="ponder-auto-check" />
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <button class="ghost-btn" id="ponder-replay-btn">重新播放新手引导</button>
+                </div>
+              </div>
+              <div class="setting-card update-card">
+                <div class="update-info">
+                  <h3>检查更新</h3>
+                  <p id="update-status">检查是否有新版本</p>
+                </div>
+                <button class="ghost-btn" id="check-update-btn">
+                  <svg class="icon">
+                    <use href="#ico-arrows-rotate" />
+                  </svg>
+                  检查更新
+                </button>
+              </div>
+              <div
+                class="update-detail"
+                id="update-detail"
+                style="display:none"
+              >
+                <div class="update-detail-head">
+                  <span id="update-version"></span>
+                  <span id="update-pub-date"></span>
+                </div>
+                <div class="update-notes" id="update-notes"></div>
+                <div
+                  class="update-progress-wrap"
+                  id="update-progress-wrap"
+                  style="display:none"
+                >
+                  <div class="update-progress-bar">
+                    <div
+                      class="update-progress-fill"
+                      id="update-progress-fill"
+                    ></div>
+                  </div>
+                  <span id="update-progress-text">准备中...</span>
+                </div>
+                <div class="update-actions">
+                  <button class="primary-btn" id="download-update-btn">
+                    下载并安装
+                  </button>
+                  <button class="ghost-btn" id="close-update-detail">
+                    稍后再说
+                  </button>
+                </div>
+              </div>
+              <div class="setting-card about-card">
+                <div>
+                  <h3>软件反馈</h3>
+                  <p>有BUG?快反馈给作者并他痛骂一顿~</p>
+                  <p>如果有什么新的意见也可以反馈给作者,作者会不定时更新😘</p>
+                  <p>(请使用微信扫一扫)</p>
+                </div>
+                <div id="contact-but-area">
+                  <div class="contact-card">
+                    <img src="./img/feedback-img.png" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="ai">
+              <div class="settings-group-title">AI 服务</div>
+              <div class="setting-card">
+                <div>
+                  <h3>启用 AI 功能</h3>
+                  <p>
+                    用于歌词翻译/解读、语义搜索等能力
+                  </p>
+                </div>
+                <label class="toggle-switch" id="ai-enable-toggle">
+                  <input type="checkbox" id="ai-enable-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card setting-card-column">
+                <div>
+                  <h3>接口配置</h3>
+                  <p>
+                    兼容 OpenAI Chat Completions 协议和云端服务与本地模型(Ollama /
+                    LM Studio)
+                  </p>
+                </div>
+                <div class="cdn-font-form">
+                  <select class="lyric-vis-select" id="ai-provider-select">
+                    <option value="zhipu">智谱 GLM</option>
+                    <option value="siliconflow">硅基流动</option>
+                    <option value="gemini">Gemini</option>
+                    <option value="groq">Groq</option>
+                    <option value="ollama">本地 Ollama</option>
+                    <option value="custom">自定义</option>
+                  </select>
+                  <input
+                    class="setting-text-input"
+                    id="ai-base-url"
+                    type="text"
+                    placeholder="API 地址，如 https://open.bigmodel.cn/api/paas/v4"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="cdn-font-form">
+                  <input
+                    class="setting-text-input"
+                    id="ai-model"
+                    type="text"
+                    placeholder="模型名称，如 glm-5.3"
+                    autocomplete="off"
+                  />
+                  <input
+                    class="setting-text-input"
+                    id="ai-api-key"
+                    type="password"
+                    placeholder="API Key(本地模型可留空)"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="cdn-font-form">
+                  <button class="ghost-btn" id="ai-save-btn">保存配置</button>
+                  <button class="ghost-btn" id="ai-test-btn">测试连接</button>
+                  <span class="setting-hint" id="ai-test-status"></span>
+                </div>
+              </div>
+              <div class="settings-group-title">本地模型(离线)</div>
+              <div class="setting-card setting-card-column">
+                <div>
+                  <h3>语义找歌模型</h3>
+                  <p>
+                    bge-small-zh[约24MB](仅下载一次)
+                  </p>
+                </div>
+                <div class="cdn-font-form">
+                  <button class="ghost-btn" id="local-ai-download-btn">
+                    下载语义模型
+                  </button>
+                  <span class="setting-hint" id="local-ai-status">检测中…</span>
+                </div>
+              </div>
+              <div class="setting-card setting-card-column">
+                <div>
+                  <h3>情绪识别模型(YAMNet)</h3>
+                  <p>
+                    用ONNX音频分类模型增强本地情绪分析,让效价/唤醒度更准、标签更丰富.
+                    [约16MB](仅下载一次)
+                  </p>
+                </div>
+                <div class="cdn-font-form">
+                  <button class="ghost-btn" id="local-yamnet-download-btn">
+                    下载情绪模型
+                  </button>
+                  <span class="setting-hint" id="local-yamnet-status">检测中…</span>
+                </div>
+              </div>
+              <div class="setting-card setting-card-column">
+                <div>
+                  <h3>模型存储位置</h3>
+                  <p>
+                    模型默认保存在程序安装目录的 ml-model 文件夹，也可以手动指定位置；
+                    目录里已有的模型文件会被自动识别
+                  </p>
+                </div>
+                <div class="cdn-font-form">
+                  <button class="ghost-btn" id="local-ai-root-btn">
+                    更改位置
+                  </button>
+                  <span class="setting-hint" id="local-ai-root-path">检测中…</span>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>情绪音效</h3>
+                  <p>本地分析歌曲能量/节拍/调式,自动微调EQ与可视化强度</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="local-mood-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>本地词级歌词</h3>
+                  <p>没有词级歌词时,用音频能量为每个字生成时间轴</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="local-align-check" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>词级时间配置</h3>
+                  <p>官方逐字优先,没有官方时自动用本地能量生成;生成期间暂停播放并显示进度</p>
+                </div>
+                <button class="ghost-btn" id="word-time-config-btn">配置</button>
+              </div>
+            </section>
+
+            <section class="settings-section" data-tab="personal">
+              <div class="settings-group-title">播放器个性化</div>
+              <div class="setting-card">
+                <div>
+                  <h3>桌面悬浮歌词</h3>
+                  <p>在桌面显示透明悬浮歌词窗,可拖动/锁定穿透</p>
+                </div>
+                <label class="toggle-switch" id="float-lrc-toggle">
+                  <input type="checkbox" id="float-lrc-enabled"  disabled/>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>悬浮歌词壁纸模式</h3>
+                  <p>悬浮歌词沉到所有窗口之下,贴在壁纸层</p>
+                </div>
+                <label class="toggle-switch" id="float-lrc-wallpaper-toggle">
+                  <input type="checkbox" id="float-lrc-wallpaper"  disabled placeholder="暂不可使用"/>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="settings-group-title">壁纸歌词</div>
+              <div class="setting-card">
+                <div>
+                  <h3>壁纸歌词字号</h3>
+                  <p>桌面可视化壁纸的歌词字号，独立于歌词页设置</p>
+                </div>
+                <div class="setting-controls">
+                  <input
+                    type="range"
+                    id="wall-lyric-size-range"
+                    min="16"
+                    max="80"
+                    step="2"
+                    value="36"
+                  />
+                  <span class="setting-value" id="wall-lyric-size-value"
+                    >36 px</span
+                  >
+                </div>
+              </div>
+
+              <div class="settings-group-title">可视化调整</div>
+              <div class="setting-card">
+                <div>
+                  <h3>桌面可视化壁纸</h3>
+                  <p>桌面显示可视化动效</p>
+                </div>
+                <label class="toggle-switch" id="pv-wall-toggle">
+                  <input type="checkbox" id="pv-wall-enabled" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-card" id="pv-personal-toggle">
+                <div>
+                  <h3>可视个性化</h3>
+                  <p>按当前可视化样式调整显示参数</p>
+                </div>
+                <label class="toggle-enter" id="pv-personal-arrow">
+                  <svg class="icon">
+                    <use href="#ico-chevron-down" />
+                  </svg>
+                </label>
+              </div>
+              <div class="pv-personal-panel" id="pv-personal-panel">
+                <div class="pv-personal-current" id="pv-personal-current"></div>
+                <div class="pv-preset-toolbar">
+                  <button class="ghost-btn pv-preset-btn" id="pv-preset-save">
+                    保存当前参数为预设
+                  </button>
+                  <button class="ghost-btn pv-preset-btn" id="pv-preset-export">
+                    导出
+                  </button>
+                  <button class="ghost-btn pv-preset-btn" id="pv-preset-import">
+                    导入
+                  </button>
+                  <input
+                    type="file"
+                    id="pv-preset-file"
+                    accept="application/json,.json"
+                    hidden
+                  />
+                </div>
+                <div class="pv-preset-list" id="pv-preset-list"></div>
+                <div class="pv-personal-params" id="pv-personal-params"></div>
+              </div>
+
+            </section>
+
+            <section class="settings-section" data-tab="plugins">
+              <div class="settings-group-title">音乐墙样式插件</div>
+              <div class="setting-card">
+                <div>
+                  <h3>样式插件目录</h3>
+                  <p class="plugin-dir-path" id="wall-theme-dir-path">读取中…</p>
+                  <p class="plugin-hint">只识别themes/&lt;id&gt;/manifest.json与theme.css</p>
+                </div>
+                <div class="plugin-install-row">
+                  <button class="ghost-btn" id="wall-theme-open-dir-btn">打开目录</button>
+                  <button class="ghost-btn" id="wall-theme-refresh-btn">刷新扫描</button>
+                </div>
+              </div>
+              <div class="plugin-list" id="wall-theme-list"></div>
+
+              <div class="settings-group-title">插件管理</div>
+              <div class="setting-card">
+                <div>
+                  <h3>插件目录</h3>
+                  <p class="plugin-dir-path" id="plugin-dir-path">读取中…</p>
+                </div>
+                <div class="plugin-install-row">
+                  <button class="ghost-btn" id="plugin-open-dir-btn">打开目录</button>
+                  <button class="ghost-btn" id="plugin-log-btn">查看日志</button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <div>
+                  <h3>安装插件</h3>
+                  <p>选择本地zip插件包,或粘贴http(s)直链下载</p>
+                </div>
+                <div class="plugin-install-row">
+                  <button class="ghost-btn" id="plugin-import-btn">选择插件包</button>
+                </div>
+                <div class="plugin-install-row">
+                  <input class="plugin-url-input" id="plugin-url-input" placeholder="https://example.com/plugin.zip" />
+                  <button class="ghost-btn" id="plugin-download-btn">下载安装</button>
+                </div>
+              </div>
+
+              <div class="settings-group-title">已安装插件</div>
+              <div class="plugin-list" id="plugin-list"></div>
+              <div class="plugin-empty" id="plugin-empty" hidden>
+                <p class="plugin-empty-title">还没有安装插件</p>
+                <p class="plugin-hint">导入 zip 插件包即可安装</p>
+              </div>
+              <p class="plugin-hint">插件运行在 WASM 沙盒中,安装、启用、禁用、重载、卸载全部即时生效.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 插件日志 -->
+    <div class="modal-overlay" id="modal-plugin-log">
+      <div class="modal plugin-log-modal">
+        <div class="modal-head">
+          <h3 id="plugin-log-title">插件日志</h3>
+        </div>
+        <div class="modal-body">
+          <pre class="plugin-log-view" id="plugin-log-view">加载中…</pre>
+        </div>
+        <div class="modal-foot">
+          <button class="ghost-btn" id="plugin-log-clear">清空</button>
+          <button class="ghost-btn" id="plugin-log-refresh">刷新</button>
+          <button class="ghost-btn" id="plugin-log-close">关闭</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-overlay wt-overlay" id="modal-word-time">
+      <div class="modal wt-modal">
+        <div class="modal-head">
+          <h3>词级时间</h3>
+          <span class="setting-hint" id="wt-head-status"></span>
+        </div>
+        <div class="modal-body">
+          <div class="setting-card">
+            <div>
+              <h3>使用策略</h3>
+              <p>官方逐字优先;没有官方逐字时,自动用本地能量对齐生成</p>
+            </div>
+          </div>
+          <div class="setting-card">
+            <div>
+              <h3>启用逐字歌词</h3>
+              <p>关闭后完全不使用词级时间,只显示整行歌词</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="wt-enable-check" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="wt-current" id="wt-song"></div>
+          <div class="wt-stats" id="wt-stats"></div>
+          <div class="wt-preview" id="wt-preview"></div>
+          <div id="wt-params"></div>
+        </div>
+        <div class="modal-foot">
+          <button class="ghost-btn" id="wt-reset">恢复默认</button>
+          <button class="ghost-btn" id="wt-rebuild">重新生成</button>
+          <button class="ghost-btn" id="wt-close">关闭</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-overlay" id="modal-plugin-settings">
+      <div class="modal plugin-settings-modal">
+        <div class="modal-head">
+          <h3 id="plugin-settings-title">插件设置</h3>
+        </div>
+        <div class="modal-body" id="plugin-settings-body"></div>
+        <div class="modal-foot">
+          <button class="ghost-btn" id="plugin-settings-close">关闭</button>
+        </div>
+      </div>
+    </div>
+    <div id="ne-login-overlay" class="modal-overlay" style="display:none">
+      <div class="ne-login-card">
+        <button class="ne-close-btn" id="ne-close-login">&times;</button>
+        <h3>网易云扫码登录</h3>
+        <p class="ne-login-tip">打开网易云音乐 APP 扫描下方二维码</p>
+        <div id="ne-qr-container" class="ne-qr-container">
+          <div class="ne-qr-placeholder">正在生成二维码...</div>
+        </div>
+        <p id="ne-qr-status" class="ne-qr-status">等待扫码</p>
+        <button id="ne-refresh-qr" class="ghost-btn" style="display:none">
+          刷新二维码
+        </button>
+      </div>
+    </div>
+    <div id="kg-login-overlay" class="modal-overlay" style="display:none">
+      <div class="ne-login-card">
+        <button class="ne-close-btn" id="kg-close-login">&times;</button>
+        <h3>酷狗扫码登录</h3>
+        <div class="kg-mode-switch" id="kg-mode-switch">
+          <button type="button" class="kg-mode-btn active" data-mode="std">
+            正式版
+          </button>
+          <button type="button" class="kg-mode-btn" data-mode="concept">
+            概念版
+          </button>
+        </div>
+        <p class="ne-login-tip" id="kg-login-tip">
+          请用酷狗音乐正式版 App 扫码，登录后按正式版权益播放
+        </p>
+        <div id="kg-qr-container" class="ne-qr-container">
+          <div class="ne-qr-placeholder">正在生成二维码...</div>
+        </div>
+        <p id="kg-qr-status" class="ne-qr-status">等待扫码</p>
+        <button id="kg-refresh-qr" class="ghost-btn" style="display:none">
+          刷新二维码
+        </button>
+      </div>
+    </div>
+
+    <div id="batch-bar" class="batch-bar">
+      <div class="batch-left">
+        <button class="batch-select-all" id="batch-select-all">
+          <svg class="icon">
+            <use href="#ico-square" />
+          </svg>
+          <span>全选</span>
+        </button>
+        <span class="batch-count"
+          >已选 <em id="batch-selected-count">0</em> 首</span
+        >
+      </div>
+      <div class="batch-right">
+        <button
+          class="batch-action"
+          id="batch-add-collection"
+          title="添加到歌单"
+        >
+          <svg class="icon">
+            <use href="#ico-folder-plus" />
+          </svg>
+          <span>添加到歌单</span>
+        </button>
+        <button class="batch-action" id="batch-download" title="批量下载">
+          <svg class="icon">
+            <use href="#ico-download" />
+          </svg>
+          <span>下载</span>
+        </button>
+        <button
+          class="batch-action batch-delete"
+          id="batch-delete"
+          title="批量删除"
+        >
+          <svg class="icon">
+            <use href="#ico-trash" />
+          </svg>
+          <span>删除</span>
+        </button>
+        <button class="batch-cancel" id="batch-cancel">取消</button>
+      </div>
+    </div>
+
+    <footer id="player">
+      <input id="seek" type="range" min="0" max="1000" value="0" step="1" />
+      <div id="next-preview" hidden>
+        <span class="np-label">接下来</span>
+        <span class="np-cover" id="next-cover"></span>
+        <span class="np-title" id="next-title">暂无下一首</span>
+      </div>
+      <div class="p-left">
+        <div class="cover-wrap">
+          <div id="cover"></div>
+          <div id="cover-ghost" aria-hidden="true"></div>
+        </div>
+        <div class="p-meta">
+          <div id="name">暂无播放</div>
+          <div id="artist">请点击音乐播放</div>
+        </div>
+      </div>
+      <div class="p-center">
+        <div class="p-controls">
+          <button id="prev" title="上一首">
+            <svg class="icon">
+              <use href="#ico-backward-step" />
+            </svg>
+          </button>
+          <button id="play" class="main" title="播放/暂停">
+            <svg class="icon">
+              <use href="#ico-play" />
+            </svg>
+          </button>
+          <button id="next" title="下一首">
+            <svg class="icon">
+              <use href="#ico-forward-step" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-progress">
+          <span id="cur-time">0:00</span>
+          <span id="dur-time">0:00</span>
+        </div>
+      </div>
+      <div class="p-right">
+        <button id="player-like-btn" title="添加到我喜欢的音乐">
+          <svg class="icon" style="width:18px;height:18px;">
+            <use href="#ico-heart-regular" />
+          </svg>
+        </button>
+        <button id="player-collect-btn" title="收藏到歌单">
+          <svg class="icon" style="width:18px;height:18px;">
+            <use href="#ico-folder-plus" />
+          </svg>
+        </button>
+        <button id="sped-btn" title="倍数播放">x1</button>
+        <button id="quality-btn" title="音质">标准</button>
+        <button id="eq-btn" title="均衡器">
+          <svg class="icon" style="width:18px;height:18px;">
+            <use href="#ico-eq" />
+          </svg>
+        </button>
+        <button id="mode-btn" title="顺序播放">
+          <svg class="icon">
+            <use href="#ico-list" />
+          </svg>
+        </button>
+        <button id="lyric-toggle" title="歌词">
+          <svg
+            width="20"
+            height="27.168"
+            viewBox="-2 -2 20 27.168"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g
+              id="svgGroup"
+              stroke-linecap="round"
+              fill-rule="nonzero"
+              fill="#ffffff"
+              stroke="#ffffff"
+              stroke-width="0.2"
+            >
+              <path
+                d="M1.712 6.368L1.712 6.368L2.480 5.632Q2.912 5.984 3.384 6.408Q3.856 6.832 4.280 7.256Q4.704 7.680 4.960 8.000L4.960 8.000L4.144 8.848Q3.888 8.496 3.488 8.064Q3.088 7.632 2.624 7.184Q2.160 6.736 1.712 6.368ZM2.944 19.392L2.944 19.392L2.736 18.272L3.072 17.776L5.920 15.760Q5.984 16.000 6.088 16.304Q6.192 16.608 6.272 16.768L6.272 16.768Q5.264 17.520 4.648 17.984Q4.032 18.448 3.688 18.712Q3.344 18.976 3.184 19.128Q3.024 19.280 2.944 19.392ZM0.736 11.296L0.736 10.144L3.712 10.144L3.712 11.296L0.736 11.296ZM5.888 7.040L5.888 5.920L14.048 5.920L14.048 7.040L5.888 7.040ZM6.288 9.680L6.288 8.640L12.448 8.640L12.448 9.680L6.288 9.680ZM6.928 17.488L6.928 11.296L8 11.296L8 17.488L6.928 17.488ZM7.584 12.336L7.584 11.296L11.680 11.296L11.680 16.416L7.584 16.416L7.584 15.360L10.592 15.360L10.592 12.336L7.584 12.336ZM13.616 18.288L13.616 5.920L14.768 5.920L14.768 18.288Q14.768 18.848 14.616 19.152Q14.464 19.456 14.096 19.632L14.096 19.632Q13.728 19.776 13.064 19.808Q12.400 19.840 11.424 19.840L11.424 19.840Q11.408 19.680 11.336 19.464Q11.264 19.248 11.184 19.024Q11.104 18.800 11.024 18.624L11.024 18.624Q11.520 18.656 11.968 18.656Q12.416 18.656 12.760 18.656Q13.104 18.656 13.248 18.656L13.248 18.656Q13.456 18.640 13.536 18.568Q13.616 18.496 13.616 18.288L13.616 18.288ZM2.944 19.392L2.944 19.392Q2.880 19.264 2.752 19.112Q2.624 18.960 2.488 18.808Q2.352 18.656 2.256 18.576L2.256 18.576Q2.416 18.448 2.616 18.216Q2.816 17.984 2.976 17.656Q3.136 17.328 3.136 16.928L3.136 16.928L3.136 10.144L4.256 10.144L4.256 17.792Q4.256 17.792 4.128 17.912Q4 18.032 3.800 18.216Q3.600 18.400 3.400 18.624Q3.200 18.848 3.072 19.048Q2.944 19.248 2.944 19.392Z"
+              />
+            </g>
+          </svg>
+        </button>
+        <div class="vol">
+          <button id="mute" title="静音">
+            <svg class="icon" style="width: 18px;height: 18px;">
+              <use href="#ico-volume-high" />
+            </svg>
+          </button>
+          <input id="volume" type="range" min="0" max="100" value="100" />
+        </div>
+        <button id="playlist-btn" title="播放列表">
+          <svg class="icon" style="width: 18px;height: 18px;">
+            <use href="#ico-list-check" />
+          </svg>
+        </button>
+      </div>
+      <audio id="music" crossorigin="anonymous"></audio>
+    </footer>
+    <div id="player-hover-zone"></div>
+
+    <div id="quality-menu" class="popup-panel" style="display:none;">
+      <div class="pp-header">音质模式</div>
+      <div class="pp-list" id="quality-list">
+        <div class="pp-item active" data-q="standard">
+          <svg
+            class="pp-ico"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M12 2v20M8 6v12M16 6v12M4 10v4M20 10v4" /></svg
+          >标准音质
+        </div>
+        <div class="pp-item" data-q="hd">
+          <svg
+            class="pp-ico"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M12 2v20M8 5v14M16 5v14M4 9v6M20 9v6" /></svg
+          >高清音质
+        </div>
+        <div class="pp-item" data-q="sq">
+          <svg
+            class="pp-ico"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M12 2v20M7 4v16M17 4v16M3 8v8M21 8v8" /></svg
+          >超清音质
+        </div>
+        <div class="pp-item" data-q="dolby">
+          <svg class="pp-ico" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M3 6h4.5a6 6 0 0 1 0 12H3V6zm2 2v8h2.5a4 4 0 0 0 0-8H5zm9-2h4.5a6 6 0 0 1 0 12H14V6zm2 2v8h2.5a4 4 0 0 0 0-8H16z"
+            /></svg
+          >杜比音质
+        </div>
+        <div class="pp-item" data-q="vocal">
+          <svg
+            class="pp-ico"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="8" r="3" />
+            <path d="M6 21v-1a6 6 0 0 1 12 0v1" /></svg
+          >超清人声
+        </div>
+      </div>
+    </div>
+
+    <div id="playlist-panel" class="popup-panel" style="display:none;">
+      <div class="pp-header">
+        <span>当前播放（<span id="playlist-panel-count">0</span>）</span>
+        <button id="playlist-clear-btn" title="清空播放列表">
+          <svg class="icon" style="width:14px;height:14px;">
+            <use href="#ico-trash-can" />
+          </svg>
+          清空
+        </button>
+      </div>
+      <div id="playlist-panel-list"></div>
+    </div>
+
+    <div id="eq-panel" class="popup-panel" style="display:none;">
+      <div class="pp-header">
+        <span>均衡器</span>
+        <label class="toggle-switch" title="均衡器开关">
+          <input type="checkbox" id="eq-toggle" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="eq-section-title">音效预设</div>
+      <div class="eq-presets">
+        <button class="eq-preset active" data-preset="flat">平直</button>
+        <button class="eq-preset" data-preset="pop">流行</button>
+        <button class="eq-preset" data-preset="rock">摇滚</button>
+        <button class="eq-preset" data-preset="jazz">爵士</button>
+        <button class="eq-preset" data-preset="bass">低音</button>
+        <button class="eq-preset" data-preset="vocal">人声</button>
+        <button class="eq-preset" data-preset="electronic">电子</button>
+        <button class="eq-preset" data-preset="classical">古典</button>
+        <button class="eq-preset" data-preset="hiphop">嘻哈</button>
+        <button class="eq-preset" data-preset="acoustic">民谣</button>
+        <button class="eq-preset" data-preset="metal">金属</button>
+        <button class="eq-preset" data-preset="night">深夜</button>
+        <button class="eq-preset eq-preset-auto" data-preset="auto" title="AI 调音:根据当前歌曲的频谱实时微调均衡器">
+          AI 调音
+        </button>
+      </div>
+      <div class="eq-mood" id="eq-mood" style="display: none"></div>
+      <div class="eq-section-title">频段增益</div>
+      <div class="eq-sliders" id="eq-sliders">
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="0"
+          /><label>32</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="1"
+          /><label>64</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="2"
+          /><label>125</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="3"
+          /><label>250</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="4"
+          /><label>500</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="5"
+          /><label>1k</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="6"
+          /><label>2k</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="7"
+          /><label>4k</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="8"
+          /><label>8k</label>
+        </div>
+        <div class="eq-band">
+          <span class="eq-val">0.0</span>
+          <input
+            type="range"
+            class="eq-range"
+            orient="vertical"
+            min="-12"
+            max="12"
+            value="0"
+            step="0.1"
+            data-band="9"
+          /><label>16k</label>
+        </div>
+      </div>
+      <div class="eq-hz">Hz</div>
+    </div>
+
+    <div id="lyric-page">
+      <div class="lyric-bg" aria-hidden="true">
+        <div class="fluid-blob blob-1"></div>
+        <div class="fluid-blob blob-2"></div>
+        <div class="fluid-blob blob-3"></div>
+        <div class="fluid-blob blob-4"></div>
+      </div>
+      <canvas class="pv-canvas" id="pv-canvas" aria-hidden="true"></canvas>
+      <canvas class="pv-ai-canvas" id="pv-ai-canvas" aria-hidden="true"></canvas>
+      <div class="lyric-toolbar">
+        <div class="lyric-tool-group">
+          <button class="lyric-tool-btn" id="lrc-font-smaller" title="减小字号">
+            A-
+          </button>
+          <button class="lyric-tool-btn" id="lrc-font-bigger" title="增大字号">
+            A+
+          </button>
+        </div>
+        <div class="lyric-tool-divider"></div>
+        <button
+          class="lyric-tool-btn"
+          id="lrc-search-btn"
+          title="搜索歌词 (Ctrl+F)"
+          style="display:none;"
+        >
+          <svg class="icon"><use href="#ico-search" /></svg>
+        </button>
+        <div class="lyric-font-select-wrap">
+          <button class="lyric-tool-btn" id="lrc-font-btn" title="切换字体">
+            <svg class="icon"><use href="#ico-font" /></svg>
+          </button>
+          <div class="lyric-font-dropdown" id="lrc-font-dropdown">
+            <div class="font-search-wrap">
+              <input
+                type="text"
+                id="lrc-font-search"
+                placeholder="搜索字体..."
+              />
+            </div>
+            <div class="font-list" id="lrc-font-list"></div>
+          </div>
+        </div>
+        <div class="lyric-more-wrap">
+          <button class="lyric-tool-btn" id="lrc-more-btn" title="更多">
+            ⋯
+          </button>
+          <div class="lyric-more-menu" id="lrc-more-menu">
+            <button class="lyric-more-item" id="lrc-match-btn">
+              <svg class="icon"><use href="#ico-magnifying-glass" /></svg>
+              <span>匹配歌词</span>
+            </button>
+            <button class="lyric-more-item" id="lrc-editor-btn">
+              <svg class="icon"><use href="#ico-edit" /></svg>
+              <span>编辑歌词</span>
+            </button>
+            <button class="lyric-more-item" id="lrc-export-btn">
+              <svg class="icon"><use href="#ico-download" /></svg>
+              <span>导出歌词</span>
+            </button>
+            <button class="lyric-more-item" id="lrc-ai-trans-btn">
+              <svg class="icon"><use href="#ico-sparkle" /></svg>
+              <span>AI 翻译歌词</span>
+            </button>
+            <button class="lyric-more-item" id="lrc-ai-explain-btn">
+              <svg class="icon"><use href="#ico-sparkle" /></svg>
+              <span>解读当前句</span>
+            </button>
+            <button class="lyric-more-item" id="lrc-pv-btn">
+              <svg class="icon"><use href="#ico-expand" /></svg>
+              <span>可视化</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="lrc-search-bar" class="lrc-search-bar" style="display:none;">
+        <input
+          type="text"
+          id="lrc-search-input"
+          placeholder="搜索歌词关键词，回车跳转下一个"
+        />
+        <span id="lrc-search-count" class="lrc-search-count"></span>
+      </div>
+      <div class="ai-lyric-panel" id="ai-lyric-panel" hidden>
+        <div class="ai-lyric-head">
+          <span class="ai-lyric-title">
+            <svg class="icon"><use href="#ico-sparkle" /></svg>
+            AI 歌词解读
+          </span>
+          <button class="ai-lyric-close" id="ai-lyric-close" title="关闭">
+            <svg class="icon"><use href="#ico-xmark" /></svg>
+          </button>
+        </div>
+        <div class="ai-lyric-source" id="ai-lyric-source"></div>
+        <div class="ai-lyric-body" id="ai-lyric-body"></div>
+      </div>
+      <div class="lp-left">
+        <div id="lp-cover"></div>
+        <div id="lp-name">暂无播放</div>
+        <div id="lp-artist"></div>
+      </div>
+      <div class="lp-right">
+        <div id="lyric-scroll">
+          <div id="lyric-lines">
+            <p class="ly no">暂无歌词</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MV 播放页 -->
+    <div id="mv-page" aria-hidden="true">
+      <div class="mv-bg" aria-hidden="true">
+        <div class="fluid-blob blob-1"></div>
+        <div class="fluid-blob blob-2"></div>
+        <div class="fluid-blob blob-3"></div>
+        <div class="fluid-blob blob-4"></div>
+      </div>
+      <div class="mv-body">
+        <div class="mv-player" id="mv-player">
+          <video id="mv-video" playsinline preload="metadata"></video>
+
+          <div class="mv-overlay-top" id="mv-overlay-top">
+            <div class="mv-head">
+              <div class="mv-title" id="mv-title">视频</div>
+              <div class="mv-artist" id="mv-artist"></div>
+            </div>
+            <div class="mv-actions">
+              <button class="mv-icon-btn" id="mv-download" title="下载视频">
+                <svg class="icon"><use href="#ico-download" /></svg>
+              </button>
+              <button class="mv-icon-btn" id="mv-close" title="关闭">
+                <svg class="icon"><use href="#ico-xmark" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <button class="mv-big-play" id="mv-big-play" title="播放">
+            <svg class="icon"><use href="#ico-play" /></svg>
+          </button>
+
+          <div class="mv-status" id="mv-status"></div>
+
+          <div class="mv-controls" id="mv-controls">
+            <div class="mv-progress" id="mv-progress">
+              <div class="mv-progress-buffer" id="mv-buffer"></div>
+              <div class="mv-progress-played" id="mv-played"></div>
+              <div class="mv-progress-thumb" id="mv-thumb"></div>
+            </div>
+            <div class="mv-ctrl-row">
+              <button class="mv-icon-btn" id="mv-play" title="播放 / 暂停">
+                <svg class="icon"><use href="#ico-play" /></svg>
+              </button>
+              <span class="mv-time" id="mv-time">00:00 / 00:00</span>
+              <div class="mv-spacer"></div>
+              <button class="mv-icon-btn" id="mv-mute" title="静音">
+                <svg class="icon"><use href="#ico-volume-high" /></svg>
+              </button>
+              <div class="mv-vol-slider">
+                <input
+                  type="range"
+                  class="mv-volume"
+                  id="mv-volume"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="1"
+                />
+              </div>
+              <button
+                class="mv-icon-btn"
+                id="mv-sharpen"
+                title="视频锐化"
+                aria-label="视频锐化"
+                aria-pressed="false"
+              >
+                <svg class="icon"><use href="#ico-sparkle" /></svg>
+              </button>
+              <div class="mv-sharp-slider" id="mv-sharp-slider" hidden>
+                <input
+                  type="range"
+                  class="mv-sharpness"
+                  id="mv-sharpness"
+                  min="1"
+                  max="1.35"
+                  step="0.01"
+                  value="1.18"
+                  title="锐化强度"
+                  aria-label="锐化强度"
+                />
+              </div>
+              <select class="mv-select" id="mv-quality">
+                <option value="1080">1080P</option>
+                <option value="720">720P</option>
+                <option value="480">480P</option>
+              </select>
+              <select class="mv-select" id="mv-speed" title="倍速">
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2.0x</option>
+              </select>
+              <button class="mv-icon-btn" id="mv-window" title="窗口内全屏">
+                <svg class="icon"><use href="#ico-mv-window-expand" /></svg>
+              </button>
+              <button class="mv-icon-btn" id="mv-fullscreen" title="全屏">
+                <svg class="icon"><use href="#ico-expand" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="mv-detail" id="mv-detail" hidden>
+          <div class="mv-detail-head">
+            <h3 id="mv-detail-title"></h3>
+            <span id="mv-detail-meta"></span>
+            <button
+              class="ghost-btn mv-sub-btn"
+              id="mv-subscribe-btn"
+              style="display: none"
+            >
+              收藏 MV
+            </button>
+          </div>
+          <p class="mv-detail-desc" id="mv-detail-desc"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 歌词匹配弹窗 -->
+    <div class="modal-overlay" id="modal-lyric-match">
+      <div class="modal lyric-match-modal">
+        <div class="modal-head">
+          <h3>匹配歌词</h3>
+          <button class="modal-close" id="close-lyric-match" title="关闭">
+            <svg class="icon"><use href="#ico-xmark" /></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="lyric-match-search">
+            <input
+              class="form-input"
+              id="lyric-match-input"
+              placeholder="输入歌名 / 歌手"
+            />
+            <button class="primary-btn" id="lyric-match-search-btn">
+              搜索
+            </button>
+          </div>
+          <div class="lyric-match-status" id="lyric-match-status"></div>
+          <div class="lyric-match-list" id="lyric-match-list"></div>
+          <div class="lyric-match-actions">
+            <button class="ghost-btn" id="lyric-match-clear">恢复自动匹配</button>
+            <button class="ghost-btn" id="lyric-match-pure">标记为纯音乐</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 歌曲 / 歌手详情弹窗 -->
+    <div class="modal-overlay" id="modal-track-info">
+      <div class="modal settings-modal track-info-modal">
+        <div class="settings-nav">
+          <div class="settings-nav-title">详细信息</div>
+          <button class="settings-nav-item active" data-info-tab="song">
+            歌曲
+          </button>
+          <button class="settings-nav-item" data-info-tab="artist">
+            歌手
+          </button>
+        </div>
+        <div class="settings-main">
+          <div class="settings-main-head">
+            <h3 id="track-info-title">歌曲</h3>
+            <button class="modal-close" id="close-track-info" title="关闭">
+              <svg class="icon"><use href="#ico-xmark" /></svg>
+            </button>
+          </div>
+          <div class="settings-body" id="track-info-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 歌词编辑器弹窗 -->
+    <div class="modal-overlay" id="modal-lrc-editor">
+      <div class="modal lrc-editor-modal">
+        <div class="modal-head">
+          <h3>歌词编辑器</h3>
+          <button class="modal-close" id="close-lrc-editor" title="关闭">
+            <svg class="icon"><use href="#ico-xmark" /></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="lrc-editor-toolbar">
+            <button class="ghost-btn" id="lrc-editor-play">播放</button>
+            <button class="ghost-btn" id="lrc-editor-stop">停止</button>
+            <span class="lrc-editor-hint"
+              >点击时间旁的「设为当前」可将该行时间设为当前播放位置</span
+            >
+          </div>
+          <div class="lrc-editor-list" id="lrc-editor-list"></div>
+        </div>
+        <div class="modal-foot">
+          <button class="ghost-btn" id="lrc-editor-cancel">取消</button>
+          <button class="primary-btn" id="lrc-editor-save">保存并应用</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 创建歌单弹窗 -->
+    <div class="modal-overlay" id="modal-create-collection">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>新建歌单</h3>
+          <button class="modal-close" id="close-create-modal" title="关闭">
+            <svg class="icon">
+              <use href="#ico-xmark" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <input
+            class="form-input"
+            id="collection-name"
+            placeholder="歌单名称"
+          />
+          <textarea
+            class="form-input"
+            id="collection-desc"
+            placeholder="歌单描述"
+          ></textarea>
+          <label class="file-picker">
+            <svg class="icon">
+              <use href="#ico-image" />
+            </svg>
+            <span>选择本地封面</span>
+            <input type="file" id="collection-cover" accept="image/*" />
+          </label>
+          <div id="cover-preview" class="cover-preview-box"></div>
+        </div>
+        <div class="modal-foot">
+          <button class="ghost-btn" id="cancel-create-modal" style="display: flex;justify-content:center;align-items:center;">取消</button>
+          <button class="primary-btn" id="create-collection-btn">
+            创建歌单
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 收藏到歌单弹窗 -->
+    <div class="modal-overlay" id="modal-collect-song">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>收藏到歌单</h3>
+          <button class="modal-close" id="close-collect-modal" title="关闭">
+            <svg class="icon">
+              <use href="#ico-xmark" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <button class="collect-new-btn" id="collect-new-btn">
+            <svg class="icon">
+              <use href="#ico-plus" />
+            </svg>
+            <span>新建歌单</span>
+          </button>
+          <div id="collect-list"></div>
+          <div class="collect-empty" id="collect-empty">
+            还没有歌单，点上方新建一个~
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="modal-delete-confirm">
+      <div class="modal modal-sm">
+        <div class="modal-head">
+          <h3>确认删除</h3>
+        </div>
+        <div class="modal-body">
+          <p id="delete-confirm-text" class="confirm-text">
+            确定要删除这个歌单吗？
+          </p>
+        </div>
+        <div class="modal-foot">
+          <button class="ghost-btn" id="cancel-delete-btn">取消</button>
+          <button class="danger-btn" id="confirm-delete-btn">确认删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 桌面悬浮歌词窗（?float=1 时独占显示，主窗隐藏） -->
+    <div id="float-root">
+      <div id="float-bar">
+        <span id="float-title"></span>
+        <div class="float-btns">
+          <button id="float-prev" title="上一首">
+            <svg class="icon"><use href="#ico-backward-step" /></svg>
+          </button>
+          <button id="float-play" title="播放/暂停">
+            <svg class="icon"><use href="#ico-play" /></svg>
+          </button>
+          <button id="float-next" title="下一首">
+            <svg class="icon"><use href="#ico-forward-step" /></svg>
+          </button>
+          <button id="float-lock" title="锁定（点击穿透）">
+            <svg class="icon" viewBox="0 0 448 512">
+              <path
+                fill="currentColor"
+                d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 256c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"
+              />
+            </svg>
+          </button>
+          <button id="float-close" title="关闭桌面歌词">
+            <svg class="icon"><use href="#ico-xmark" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="float-scroll">
+        <div id="float-lines"></div>
+      </div>
+    </div>
+
+    <!-- 下载进度悬浮按钮：层级在歌词页之下 -->
+    <div class="dl-fab" id="dl-fab" hidden>
+      <button class="dl-fab-btn" id="dl-fab-btn" type="button" title="下载进度（悬停查看）">
+        <span class="dl-fab-pct" id="dl-fab-pct">0%</span>
+      </button>
+      <div class="dl-fab-panel" id="dl-fab-panel">
+        <div class="dl-fab-head">下载进度</div>
+        <div class="dl-fab-list" id="dl-fab-list"></div>
+      </div>
+    </div>
+
+    <script src="/lrc-file-parser.min.js"></script>
+    <script type="module" src="./renderer.js"></script>
+
+    <!-- 歌曲信息弹窗 -->
+    <div class="modal-overlay" id="modal-song-info">
+      <div class="modal song-info-modal">
+        <div class="modal-head">
+          <h3>歌曲信息</h3>
+          <button class="modal-close" id="close-song-info" title="关闭">
+            <svg class="icon"><use href="#ico-xmark" /></svg>
+          </button>
+        </div>
+        <div class="modal-body song-info-body" id="song-info-body"></div>
+      </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="context-menu">
+      <button class="ctx-item" data-action="play">
+        <svg class="icon">
+          <use href="#ico-play" /></svg
+        ><span>播放</span>
+      </button>
+      <button class="ctx-item" data-action="play-next">
+        <svg class="icon">
+          <use href="#ico-forward-step" /></svg
+        ><span>下一首播放</span>
+      </button>
+      <button class="ctx-item" data-action="like">
+        <svg class="icon">
+          <use href="#ico-heart" /></svg
+        ><span>添加到我喜欢的音乐</span>
+      </button>
+      <button class="ctx-item" data-action="collect">
+        <svg class="icon">
+          <use href="#ico-folder-plus" /></svg
+        ><span>收藏到歌单</span>
+      </button>
+      <button class="ctx-item" data-action="info">
+        <svg class="icon">
+          <use href="#ico-music" /></svg
+        ><span>歌曲信息</span>
+      </button>
+      <button class="ctx-item" data-action="download">
+        <svg class="icon">
+          <use href="#ico-download" /></svg
+        ><span>下载</span>
+      </button>
+      <div class="ctx-divider"></div>
+      <button class="ctx-item danger" data-action="delete">
+        <svg class="icon">
+          <use href="#ico-trash-can" /></svg
+        ><span>删除</span>
+      </button>
+    </div>
+  </body>
+</html>

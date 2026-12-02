@@ -1,0 +1,11 @@
+[package]
+name = "ml-plugin-sdk"
+version = "0.1.0"
+edition = "2021"
+description = "ML-Player WASM 插件 Rust SDK"
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wit-bindgen = "0.57"

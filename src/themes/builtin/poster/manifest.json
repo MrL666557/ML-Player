@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "wall-theme",
+  "id": "poster",
+  "name": "海报墙",
+  "version": "1.4.3",
+  "description": "海报墙界面皮肤，只包含 CSS。",
+  "apiVersion": 1,
+  "layout": "poster",
+  "entry": "theme.css"
+}

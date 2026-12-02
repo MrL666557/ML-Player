@@ -1,0 +1,81 @@
+[package]
+name = "ML-Player"
+version = "1.4.3"
+description = "Smaller faster newly music player!"
+authors = ["Mrliu"]
+license = "MIT"
+edition = "2021"
+
+[dependencies]
+tauri = { version = "2", features = ["default", "protocol-asset", "tray-icon"] } 
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.12", default-features = false, features = [
+    "rustls-tls",
+    "stream",
+    "json",
+] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "rt", "time", "sync"] }
+futures-util = "0.3"
+rfd = "0.14"
+id3 = "1"
+# 非 MP3 标签读取（FLAC / OGG / M4A / WAV 等）
+lofty = "0.18"
+# 网易云加密所需
+aes = "0.8"
+cbc = "0.1" 
+cipher = { version = "0.4", features = ["block-padding", "alloc"] }
+md-5 = "0.10"
+base64 = "0.22"
+num-bigint = "0.4"
+num-traits = "0.2"
+rand = "0.8"
+percent-encoding = "2"
+qrcode = "0.14"
+tauri-plugin-single-instance = "2"
+tauri-plugin-snap-layout = "1"
+tauri-plugin-media = "0.1.1"
+tauri-plugin-global-shortcut = "2"
+rodio = { version = "0.20", default-features = false, features = [
+    "mp3",
+    "wav",
+    "vorbis",
+    "flac",
+    "symphonia-aac",
+    "symphonia-isomp4",
+] }
+filetime = "0.2"
+# WASM 插件宿主：wasmtime 组件模型 + WASI
+wasmtime = { version = "50", default-features = false, features = [
+    "std",
+    "cranelift",
+    "runtime",
+    "component-model",
+    "wat",
+    "parallel-compilation",
+] }
+wasmtime-wasi = "50"
+# manifest.toml 解析 / 版本约束 / 插件包解压 / 插件目录热重载监听
+toml = "1"
+semver = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+notify = "8"
+# AR 透视歌词跟踪：DXGI 桌面复制捕获
+dxgi-capture-rs = "1.2.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# 本地 AI：ONNX Runtime（推理）+ 纯本地模型，离线可用
+ort = { version = "2.0.0-rc.15", features = ["download-binaries", "copy-dylibs"] }
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = ["config-toml"] }
+
+[workspace]
+members = ["crates/ml-plugin-cli", "crates/ml-plugin-sdk"]
+resolver = "2"
+
+[profile.release]
+# 体积优先：LTO + 单 codegen unit + 去符号，安装包能明显瘦一圈
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"

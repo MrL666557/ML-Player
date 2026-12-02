@@ -1,0 +1,14 @@
+{
+  "identifier": "float-lyric",
+  "description": "Capabilities for the floating lyric window",
+  "windows": ["float-lyric"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:event:allow-listen",
+    "core:event:allow-emit",
+    "core:window:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close"
+  ]
+}

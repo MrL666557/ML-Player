@@ -1,0 +1,38 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 构建产物 =====
+dist/
+target/
+
+# ===== 第三方参考项目（不纳入本仓库）=====
+folia-major-main/
+
+# ===== 本地 IDE / 工具 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===== Trae 私有工作目录 =====
+.trae/
+.trae-html-share-packages/
+
+# ===== 未纳入公开的学习实验代码 =====
+src/study_rs/
+
+# ===== 未纳入公开的根目录脚本 =====
+meting-worker.js
+
+# ===== 未纳入公开的二进制文档 =====
+docs/*.docx
+
+# ===== 插件编译产物（由源码构建）=====
+plugins/*/plugin.wasm
+plugins/*/target/
+plugins/*/Cargo.lock
+
+# ===== 系统 / 临时 =====
+.DS_Store
+Thumbs.db
+*.log

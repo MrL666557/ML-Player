@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "wall-theme",
+  "id": "film",
+  "name": "胶片墙",
+  "version": "1.4.3",
+  "description": "胶片墙界面皮肤，只包含 CSS。",
+  "apiVersion": 1,
+  "layout": "film",
+  "entry": "theme.css"
+}

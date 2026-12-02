@@ -1,0 +1,85 @@
+// ML-Player 插件 ABI v0.1
+//
+// 宿主与插件共用的接口定义。所有结构复杂的数据（设置、主题、表单、事件）
+// 统一用 JSON 字符串传递，保证 ABI 长期稳定，新增字段不需要升级 ABI。
+package ml:plugin@0.1.0;
+
+interface types {
+    enum log-level {
+        trace,
+        debug,
+        info,
+        warn,
+        error,
+    }
+
+    record plugin-error {
+        code: string,
+        message: string,
+    }
+}
+
+/// 宿主提供给插件的全部能力，权限不足时返回 permission-denied。
+interface host-api {
+    use types.{log-level, plugin-error};
+
+    /// 写日志，基础能力，无需权限
+    log: func(level: log-level, message: string);
+
+    /// 读取当前插件设置（JSON 对象），基础能力
+    get-settings: func() -> string;
+
+    /// 覆盖写入插件设置（JSON 对象），基础能力
+    set-settings: func(json: string) -> result<_, plugin-error>;
+
+    /// 订阅事件，topic 必须在 manifest 的 permissions.event_topics 白名单里
+    subscribe: func(topic: string) -> result<_, plugin-error>;
+    unsubscribe: func(topic: string) -> result<_, plugin-error>;
+
+    /// 应用主题，需要 permissions.theme
+    set-theme: func(json: string) -> result<_, plugin-error>;
+    clear-theme: func() -> result<_, plugin-error>;
+
+    /// 声明设置表单，需要 permissions.ui_panel
+    set-declarative-form: func(form-id: string, json: string) -> result<_, plugin-error>;
+
+    /// 发起 HTTP 请求，请求域名必须在 permissions.network 白名单里
+    http-fetch: func(request-json: string) -> result<string, plugin-error>;
+}
+
+/// 插件必须导出的入口
+interface plugin-api {
+    /// 插件实例创建后调用一次
+    init: func() -> result<_, string>;
+    /// 收到订阅的事件
+    on-event: func(topic: string, payload-json: string) -> result<_, string>;
+    /// 用户在设置面板改了表单值
+    on-form-change: func(form-id: string, values-json: string) -> result<_, string>;
+}
+
+/// 音乐源插件能力，需要 manifest 的 permissions.music_provider
+///
+/// 所有数据都用 JSON 字符串传递。op 与返回约定见开发指南。
+interface music-provider {
+    /// 统一入口，op 决定具体能力：
+    /// search / audio-url / lyric / login.qr.key / login.qr.check / login.info / login.logout
+    call: func(op: string, payload-json: string) -> result<string, string>;
+}
+
+/// 插件包（plugin.wasm）实现的世界
+world plugin {
+    import host-api;
+    export plugin-api;
+}
+
+/// 音乐源插件实现的世界：在普通插件基础上多导出一个 music-provider
+world music-plugin {
+    import host-api;
+    export plugin-api;
+    export music-provider;
+}
+
+/// 宿主侧只需要 import 定义，用于构建 Linker
+world plugin-host {
+    import host-api;
+}
