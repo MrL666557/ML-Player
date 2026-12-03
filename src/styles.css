@@ -10060,7 +10060,7 @@ body.pv-wall-mode.vis-flow .fl-word {
   align-items: center;
   gap: 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
   transition:
     border-color 0.2s,
@@ -10100,7 +10100,7 @@ body.pv-wall-mode.vis-flow .fl-word {
   min-height: 36px;
   height: 36px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: 10px;
 }
 
 .search-mode-switch {
@@ -10111,14 +10111,14 @@ body.pv-wall-mode.vis-flow .fl-word {
   display: flex;
   gap: 3px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.055);
 }
 
 .search-mode-btn {
   padding: 7px 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--txt-dim);
   font-size: 0.8rem;

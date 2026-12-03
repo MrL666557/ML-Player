@@ -882,6 +882,10 @@ body[data-ui="poster"] .primary-btn {
   border-radius: 5px;
 }
 
+body[data-ui="poster"] .search-page-bar {
+  border-radius: 5px;
+}
+
 body[data-ui="poster"] .ghost-btn {
   border: 1px solid rgba(226, 214, 192, 0.1);
   background: transparent;
