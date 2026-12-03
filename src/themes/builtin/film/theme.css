@@ -884,6 +884,10 @@ body[data-ui="film"] .primary-btn {
   border-radius: 2px;
 }
 
+body[data-ui="film"] .search-page-bar {
+  border-radius: 2px;
+}
+
 body[data-ui="film"] .ghost-btn {
   background: rgba(255, 255, 255, 0.025);
   color: rgba(246, 239, 228, 0.72);
