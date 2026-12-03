@@ -632,9 +632,6 @@ body[data-ui="film"] .collections-layout {
     0 18px 52px rgba(0, 0, 0, 0.42);
 }
 
-body[data-ui="film"] .page-head {
-  border-bottom: 1px solid rgba(255, 220, 170, 0.09);
-}
 
 body[data-ui="film"] .page-head h2,
 body[data-ui="film"] .collection-meta h2 {

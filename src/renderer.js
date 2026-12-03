@@ -1283,6 +1283,7 @@ function renderLocalPage() {
   }
   if ($localList) {
     $localList.style.display = has ? "flex" : "none";
+    destroySongView($localList);
     $localList.innerHTML = "";
     if (has) {
       renderSongRows($localList, list, {
@@ -1350,15 +1351,27 @@ function setMaxUI(isMax) {
   maxBtn.title = isMax ? "还原" : "最大化";
 }
 
+let lastMaxState = null;
+let resizeMaxTimer = 0;
+
+function applyMaxState(isMax) {
+  if (isMax === lastMaxState) return;
+  lastMaxState = isMax;
+  setMaxUI(isMax);
+}
+
 appWindow
   .isMaximized()
-  .then(setMaxUI)
+  .then(applyMaxState)
   .catch((e) => console.error("[isMaximized]", e));
 appWindow.onResized(() => {
-  appWindow
-    .isMaximized()
-    .then(setMaxUI)
-    .catch((e) => console.error("[onResized isMaximized]", e));
+  clearTimeout(resizeMaxTimer);
+  resizeMaxTimer = setTimeout(() => {
+    appWindow
+      .isMaximized()
+      .then(applyMaxState)
+      .catch((e) => console.error("[onResized isMaximized]", e));
+  }, 120);
 });
 
 // 窗口拖动优化已整套移除。
@@ -3243,6 +3256,7 @@ function renderList() {
   $list.querySelector(".film-wall")?._coverObserver?.disconnect();
   $list.querySelector(".film-wall")?._releaseObserver?.disconnect();
   $list.querySelector(".constellation-wall")?._coverObserver?.disconnect();
+  destroySongView($list);
   $list.innerHTML = "";
   if (!state.playlist.length) {
     $list.style.display = "none";
@@ -3275,6 +3289,7 @@ function renderList() {
 
 function renderSearchResults() {
   if (!searchResults.length) {
+    destroySongView($searchList);
     $searchList.innerHTML = "";
     refreshSearchView();
     return;
@@ -3428,116 +3443,283 @@ function renderSearchMvs() {
   });
 }
 
-function renderSongRows(container, songs, options = {}) {
-  container.innerHTML = "";
-  const isBatchMode = container.classList.contains("batch-mode");
-  songs.forEach((rawSong, i) => {
-    const song = normalizeSong(rawSong);
-    const row = document.createElement("div");
-    row.className = "song";
-    row.dataset.i = i;
-    row.dataset.key = songKey(song);
-    if (isBatchMode && batchState.selectedIndices.has(i)) {
-      row.classList.add("selected");
+function destroySongView(container) {
+  if (container && container._songView) {
+    container._songView.destroy();
+    container._songView = null;
+  }
+}
+
+function createSongRow(song, i, songs, container, options, isBatchMode, activeIndex) {
+  const row = document.createElement("div");
+  row.className = "song";
+  row.dataset.i = i;
+  row.dataset.key = songKey(song);
+  row.style.position = "absolute";
+  row.style.left = "0";
+  row.style.right = "0";
+  if (i === activeIndex) row.classList.add("active");
+  if (isBatchMode && batchState.selectedIndices.has(i)) {
+    row.classList.add("selected");
+  }
+
+  const check = document.createElement("span");
+  check.className = "song-check";
+  check.innerHTML = `<svg class="icon"><use href="${isBatchMode && batchState.selectedIndices.has(i) ? "#ico-square-check" : "#ico-square"}"/></svg>`;
+  check.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (isBatchMode) {
+      toggleSongSelect(i);
     }
-
-    // 复选框（批量模式下显示）
-    const check = document.createElement("span");
-    check.className = "song-check";
-    check.innerHTML = `<svg class="icon"><use href="${isBatchMode && batchState.selectedIndices.has(i) ? "#ico-square-check" : "#ico-square"}"/></svg>`;
-    check.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (isBatchMode) {
-        toggleSongSelect(i);
-      }
-    });
-
-    const idx = document.createElement("span");
-    idx.className = "idx";
-    idx.textContent = i + 1;
-
-    // 封面：所有歌曲行都展示，统一用低分辨率，避免一次搜索拉几十张大图
-    const cover = document.createElement("span");
-    cover.className = "s-cover";
-    const coverSrc = mosaicPicUrl(song.pic, 80);
-    const coverImg = document.createElement("img");
-    coverImg.loading = "lazy";
-    coverImg.decoding = "async";
-    coverImg.alt = "";
-    if (coverSrc) coverImg.src = coverSrc;
-    cover.appendChild(coverImg);
-    const badge = sourceBadge(songSource(rawSong));
-    if (badge) cover.appendChild(badge);
-
-    const nm = document.createElement("span");
-    nm.className = "s-name";
-    nm.textContent = song.name;
-
-    const ar = document.createElement("span");
-    ar.className = "s-artist";
-    ar.textContent = song.artist;
-    const metaBits = [song.artist, song.album, song.year].filter(Boolean);
-    if (metaBits.length > 1) ar.title = metaBits.join(" · ");
-
-    const actions = document.createElement("span");
-    actions.className = "s-actions";
-
-    const pl = document.createElement("button");
-    pl.className = "song-action";
-    pl.title = "播放";
-    pl.innerHTML = svgIcon("play");
-
-    if (!song.isLocal) {
-      const likeBtn = document.createElement("button");
-      likeBtn.className = `song-action like ${isLiked(song) ? "active" : ""}`;
-      likeBtn.title = isLiked(song) ? "取消喜欢" : "添加到我喜欢的音乐";
-      likeBtn.innerHTML = svgIcon("heart");
-      likeBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        toggleLike(song);
-      });
-
-      const collectBtn = document.createElement("button");
-      collectBtn.className = "song-action collect";
-      collectBtn.title = "加入当前收藏歌单";
-      collectBtn.innerHTML = svgIcon("folder-plus");
-      collectBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        addSongToSelectedCollection(song);
-      });
-
-      const dlBtn = document.createElement("button");
-      dlBtn.className = "song-action download";
-      dlBtn.title = "下载";
-      dlBtn.innerHTML = svgIcon("download");
-      dlBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        downloadMusic(song);
-      });
-
-      actions.append(likeBtn, collectBtn);
-      if (DOWNLOAD_ENABLED) actions.append(dlBtn);
-      actions.append(pl);
-    } else {
-      actions.append(pl);
-    }
-    row.append(check, idx, cover, nm, ar, actions);
-    row.addEventListener("click", () => {
-      if (isBatchMode) {
-        toggleSongSelect(i);
-        return;
-      }
-      if (options.onPlay) options.onPlay(i);
-      else playSongFromList(songs, i);
-    });
-    // 右键菜单
-    row.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      showContextMenu(e.clientX, e.clientY, song, i, songs, options, container);
-    });
-    container.appendChild(row);
   });
+
+  const idx = document.createElement("span");
+  idx.className = "idx";
+  idx.textContent = i + 1;
+
+  const cover = document.createElement("span");
+  cover.className = "s-cover";
+  const coverSrc = mosaicPicUrl(song.pic, 80);
+  const coverImg = document.createElement("img");
+  coverImg.loading = "lazy";
+  coverImg.decoding = "async";
+  coverImg.alt = "";
+  if (coverSrc) coverImg.src = coverSrc;
+  cover.appendChild(coverImg);
+  const badge = sourceBadge(songSource(song));
+  if (badge) cover.appendChild(badge);
+
+  const nm = document.createElement("span");
+  nm.className = "s-name";
+  nm.textContent = song.name;
+
+  const ar = document.createElement("span");
+  ar.className = "s-artist";
+  ar.textContent = song.artist;
+  const metaBits = [song.artist, song.album, song.year].filter(Boolean);
+  if (metaBits.length > 1) ar.title = metaBits.join(" · ");
+
+  const actions = document.createElement("span");
+  actions.className = "s-actions";
+
+  const pl = document.createElement("button");
+  pl.className = "song-action";
+  pl.title = "播放";
+  pl.innerHTML = svgIcon("play");
+
+  if (!song.isLocal) {
+    const likeBtn = document.createElement("button");
+    likeBtn.className = `song-action like ${isLiked(song) ? "active" : ""}`;
+    likeBtn.title = isLiked(song) ? "取消喜欢" : "添加到我喜欢的音乐";
+    likeBtn.innerHTML = svgIcon("heart");
+    likeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleLike(song);
+    });
+
+    const collectBtn = document.createElement("button");
+    collectBtn.className = "song-action collect";
+    collectBtn.title = "加入当前收藏歌单";
+    collectBtn.innerHTML = svgIcon("folder-plus");
+    collectBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      addSongToSelectedCollection(song);
+    });
+
+    const dlBtn = document.createElement("button");
+    dlBtn.className = "song-action download";
+    dlBtn.title = "下载";
+    dlBtn.innerHTML = svgIcon("download");
+    dlBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      downloadMusic(song);
+    });
+
+    actions.append(likeBtn, collectBtn);
+    if (DOWNLOAD_ENABLED) actions.append(dlBtn);
+    actions.append(pl);
+  } else {
+    actions.append(pl);
+  }
+
+  row.append(check, idx, cover, nm, ar, actions);
+  row.addEventListener("click", () => {
+    if (isBatchMode) {
+      toggleSongSelect(i);
+      return;
+    }
+    if (options.onPlay) options.onPlay(i);
+    else playSongFromList(songs, i);
+  });
+  row.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showContextMenu(e.clientX, e.clientY, song, i, songs, options, container);
+  });
+  return row;
+}
+
+function renderSongRows(container, songs, options = {}) {
+  destroySongView(container);
+  container.innerHTML = "";
+  if (!songs.length) return;
+
+  const isBatchMode = container.classList.contains("batch-mode");
+  const activeIndex = options.markIndex ? state.index : -1;
+  const layer = document.createElement("div");
+  layer.className = "song-list-layer";
+  layer.style.position = "relative";
+  layer.style.width = "100%";
+  layer.style.flex = "0 0 auto";
+  container.appendChild(layer);
+
+  const rows = new Map();
+  let rowHeight = 58;
+  let gap = 0;
+  let step = 61;
+  let active = activeIndex;
+  let frame = 0;
+  let observer = null;
+  let destroyed = false;
+  let lastWidth = 0;
+  let lastHeight = 0;
+  const overscan = 8;
+
+  const readGap = () => {
+    const style = getComputedStyle(container);
+    return parseFloat(style.rowGap) || parseFloat(style.gap) || 0;
+  };
+
+  const measure = () => {
+    if (destroyed) return;
+    let sample = rows.values().next().value;
+    const temporary = !sample;
+    if (!sample) {
+      sample = createSongRow(
+        normalizeSong(songs[0]),
+        0,
+        songs,
+        container,
+        options,
+        isBatchMode,
+        active,
+      );
+      layer.appendChild(sample);
+    }
+    rowHeight = sample.offsetHeight || 58;
+    gap = readGap();
+    step = Math.max(1, rowHeight + gap);
+    if (temporary) sample.remove();
+    layer.style.height = `${Math.max(0, songs.length * step - gap)}px`;
+    for (const [i, row] of rows) {
+      row.style.top = `${i * step}px`;
+    }
+  };
+
+  const renderWindow = () => {
+    if (destroyed) return;
+    const viewport = container.clientHeight || 420;
+    const top = container.scrollTop;
+    const start = Math.max(0, Math.floor(top / step) - overscan);
+    const end = Math.min(
+      songs.length,
+      Math.ceil((top + viewport) / step) + overscan,
+    );
+
+    for (const [i, row] of rows) {
+      if (i < start || i >= end) {
+        row.remove();
+        rows.delete(i);
+      }
+    }
+
+    for (let i = start; i < end; i++) {
+      let row = rows.get(i);
+      if (!row) {
+        row = createSongRow(
+          normalizeSong(songs[i]),
+          i,
+          songs,
+          container,
+          options,
+          isBatchMode,
+          active,
+        );
+        row.style.top = `${i * step}px`;
+        rows.set(i, row);
+        layer.appendChild(row);
+      }
+    }
+  };
+
+  const schedule = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      renderWindow();
+    });
+  };
+
+  const onScroll = () => {
+    schedule();
+  };
+
+  const reveal = (index) => {
+    if (index < 0 || destroyed || !container.clientHeight) return;
+    const top = index * step;
+    const bottom = top + rowHeight;
+    const viewTop = container.scrollTop;
+    const viewBottom = viewTop + container.clientHeight;
+    if (top < viewTop) {
+      container.scrollTop = top;
+    } else if (bottom > viewBottom) {
+      container.scrollTop = bottom - container.clientHeight;
+    }
+  };
+
+  const view = {
+    setActive(index) {
+      active = index;
+      for (const [i, row] of rows) {
+        row.classList.toggle("active", i === active);
+      }
+    },
+    reveal,
+    destroy() {
+      destroyed = true;
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      container.removeEventListener("scroll", onScroll);
+      if (layer.parentNode) layer.remove();
+      rows.clear();
+      if (container._songView === view) container._songView = null;
+    },
+  };
+
+  container.addEventListener("scroll", onScroll, { passive: true });
+  container._songView = view;
+
+  measure();
+  lastWidth = container.clientWidth;
+  lastHeight = container.clientHeight;
+  renderWindow();
+
+  observer = new ResizeObserver(() => {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (width === lastWidth && height === lastHeight) return;
+    lastWidth = width;
+    lastHeight = height;
+    measure();
+    renderWindow();
+  });
+  observer.observe(container);
 }
 
 // ================= 音乐墙（块模板墙） =================
@@ -5998,17 +6180,23 @@ function applyCurrentCoverThemeColor() {
 }
 
 function markActiveRow() {
-  // 列表模式：只切换上一次/当前这一行，避免上千行逐个比对
-  if ($list._activeRow) $list._activeRow.classList.remove("active");
-  let activeRow = null;
-  if (state.index >= 0) {
-    activeRow = $list.querySelector(`.song[data-i="${state.index}"]`);
-    if (activeRow) {
-      activeRow.classList.add("active");
-      activeRow.scrollIntoView({ block: "nearest" });
+  const view = $list._songView;
+  if (view) {
+    view.setActive(state.index);
+    view.reveal(state.index);
+    $list._activeRow = null;
+  } else {
+    if ($list._activeRow) $list._activeRow.classList.remove("active");
+    let activeRow = null;
+    if (state.index >= 0) {
+      activeRow = $list.querySelector(`.song[data-i="${state.index}"]`);
+      if (activeRow) {
+        activeRow.classList.add("active");
+        activeRow.scrollIntoView({ block: "nearest" });
+      }
     }
+    $list._activeRow = activeRow;
   }
-  $list._activeRow = activeRow;
   // 音乐墙：同步高亮当前播放的封面，用封面提取色做卡片边框
   // （流体背景色统一由 applyFluidColors 同源写入，这里不再单独设置）
   const curKey =
@@ -7351,8 +7539,7 @@ function getLyricScale() {
 }
 
 // 加入偏移后的歌词时间轴位置（正偏移 = 歌词延后）
-// 原生位置每 100ms 轮询一次且带 IPC 延迟，直接用会让逐字扫光每 100ms 回跳一下
-// （看起来一卡一卡）；播放中改用本地时钟推进，采样偏差只做缓慢校正，不产生回跳。
+// 原生位置低频轮询且带 IPC 延迟，直接用会让逐字扫光回跳；播放中改用本地时钟推进，采样偏差只做缓慢校正，不产生回跳。
 let lyricSmoothPos = 0;
 let lyricSmoothAt = 0;
 
@@ -10087,17 +10274,39 @@ function updatePlayButton(playing) {
 // ================= 原生播放位置追踪 =================
 let nativeDuration = 0;
 let nativePollTimer = null;
+let nativeUiTimer = null;
 let nativeRafId = null;
 let nativeSwitching = false; // 切歌中，防止 empty 误触发自动下一首
 let nativeSeekTime = 0; // seek 保护期时间戳，0 表示无 seek
-let smtcSyncTimer = 0; // SMTC 进度同步节流计时
+let smtcSyncTimer = 0;
+
+function renderNativePlayhead() {
+  if (state.seeking) return;
+  const pos = getPlayerPositionMs() / 1000;
+  $cur.textContent = fmtTime(pos);
+  if (nativeDuration > 0) {
+    $seek.value = (pos / nativeDuration) * 1000;
+    setRangeFill($seek);
+  }
+  if (!nativePaused) playLyricAt(pos * 1000);
+}
+
+function syncNativeUiTicker() {
+  const shouldRun = !!nativePlaying && !nativePaused && !document.hidden;
+  if (shouldRun && !nativeUiTimer) {
+    nativeUiTimer = setInterval(renderNativePlayhead, 100);
+  } else if (!shouldRun && nativeUiTimer) {
+    clearInterval(nativeUiTimer);
+    nativeUiTimer = null;
+  }
+}
 
 function startNativePolling() {
   if (nativePollTimer) clearInterval(nativePollTimer);
-  // 100ms 高频从 Rust 拉取真实位置，直接驱动进度条
+  // 250ms 从 Rust 拉取锚点，界面与歌词由本地时钟在两次 IPC 之间推进
   const poll = async () => {
     try {
-      // 一次 IPC 拿齐位置/暂停/空状态，100ms 轮询不再开三次往返
+      // 一次 IPC 拿齐位置/暂停/空状态，避免多次往返
       const st = await tauriInvoke("audio_get_state");
       const pos = st.position;
       const paused = st.paused;
@@ -10140,6 +10349,7 @@ function startNativePolling() {
       nativeLastPos = pos;
       nativeLastPosTime = performance.now();
       nativePaused = paused;
+      syncNativeUiTicker();
       if (nativePlayedThisTrack || pos > 0.2) nativePlayedThisTrack = true;
 
       // 每 5 秒记录一次播放进度，供下次进入时恢复
@@ -10163,7 +10373,6 @@ function startNativePolling() {
 
       // 拖动中不更新进度条
       if (!state.seeking) {
-        $cur.textContent = fmtTime(pos);
         // 兜底：如果时长仍为 0，尝试从 Rust 获取（仅一次）
         if (nativeDuration <= 0) {
           try {
@@ -10177,12 +10386,7 @@ function startNativePolling() {
             }
           } catch (e) {}
         }
-        if (nativeDuration > 0) {
-          $seek.value = (pos / nativeDuration) * 1000;
-          setRangeFill($seek);
-        }
-        // 驱动歌词
-        if (!paused) playLyricAt(pos * 1000);
+        renderNativePlayhead();
       }
 
       // 同步 SMTC 进度（节流：每 500ms 一次）
@@ -10195,9 +10399,10 @@ function startNativePolling() {
       }
     } catch (e) {}
   };
-  // 暂停时降频到 500ms，播放时 100ms；窗口在后台时降到 1s，减少无谓 IPC
-  const interval = document.hidden ? 1000 : nativePaused ? 500 : 100;
-  poll(); // 立即执行一次
+  // 暂停时 500ms，播放时 250ms；窗口在后台时降到 1s，减少无谓 IPC
+  const interval = document.hidden ? 1000 : nativePaused ? 500 : 250;
+  poll();
+  syncNativeUiTicker();
   nativePollTimer = setInterval(poll, interval);
 }
 
@@ -10234,6 +10439,10 @@ function stopNativePolling() {
   if (nativePollTimer) {
     clearInterval(nativePollTimer);
     nativePollTimer = null;
+  }
+  if (nativeUiTimer) {
+    clearInterval(nativeUiTimer);
+    nativeUiTimer = null;
   }
 }
 audio.addEventListener("ended", () => {
@@ -10697,6 +10906,7 @@ function cleanupPageMemory(pageName) {
       // 搜索结果可能很多，清空列表
       if ($searchList) {
         releaseImages($searchList);
+        destroySongView($searchList);
         $searchList.innerHTML = "";
         $searchList.style.display = "none";
       }
@@ -10706,6 +10916,7 @@ function cleanupPageMemory(pageName) {
       // 喜欢的音乐列表，保留数据但清空 DOM（下次进入会重新渲染）
       if ($likedList) {
         releaseImages($likedList);
+        destroySongView($likedList);
         $likedList.innerHTML = "";
       }
       break;
@@ -10713,6 +10924,7 @@ function cleanupPageMemory(pageName) {
       // 歌单详情的歌曲列表可能很大
       if ($collectionSongList) {
         releaseImages($collectionSongList);
+        destroySongView($collectionSongList);
         $collectionSongList.innerHTML = "";
       }
       break;
@@ -10720,6 +10932,7 @@ function cleanupPageMemory(pageName) {
       // 本地曲库列表可能很多，清空 DOM（下次进入会重新渲染）
       if ($localList) {
         releaseImages($localList);
+        destroySongView($localList);
         $localList.innerHTML = "";
       }
       break;
@@ -11058,6 +11271,7 @@ function renderLiked() {
   $likedList.querySelector(".film-wall")?._coverObserver?.disconnect();
   $likedList.querySelector(".film-wall")?._releaseObserver?.disconnect();
   $likedList.querySelector(".constellation-wall")?._coverObserver?.disconnect();
+  destroySongView($likedList);
   $likedList.innerHTML = "";
   if (!liked.length) {
     $likedList.style.display = "none";
@@ -11254,6 +11468,7 @@ function renderCollections() {
   $collectionDetailEmpty.style.display = selected ? "none" : "flex";
   $collectionDetail.classList.toggle("active", !!selected);
   if (!selected) {
+    destroySongView($collectionSongList);
     $collectionSongList.innerHTML = "";
     return;
   }
@@ -19020,6 +19235,7 @@ function doSearch(keyword) {
   searchErr = { song: "", playlist: "", mv: "", bili: "" };
 
   showPage("search");
+  destroySongView($searchList);
   $searchList.innerHTML = "";
   $searchPlaylistList.innerHTML = "";
   $searchMvList.innerHTML = "";
@@ -19068,6 +19284,7 @@ async function loadQishuiSearch(reset = false) {
     searchHasMore = true;
     searchResults = [];
     searchErr.song = "";
+    destroySongView($searchList);
     $searchList.innerHTML = "";
   }
   try {
@@ -19122,6 +19339,7 @@ async function loadProviderSearch(reset = false) {
     searchHasMore = true;
     searchResults = [];
     searchErr.song = "";
+    destroySongView($searchList);
     $searchList.innerHTML = "";
     $searchEmpty.style.display = "none";
     $searchCount.textContent = "0 首";
