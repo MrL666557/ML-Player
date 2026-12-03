@@ -1,5 +1,5 @@
 product-name = "ML-Player"
-version = "1.5.1"
+version = "1.5.2"
 identifier = "com.mrl.mlplayer"
 
 [build]
@@ -16,7 +16,9 @@ height = 750
 minWidth = 1100
 minHeight = 700
 decorations = false
-transparent = true
+# 关闭透明：透明窗在 Windows 上必须走 DWM 逐像素合成，滚动/拖动每帧都要与桌面混合。
+# 圆角改由 Win11 DWM 原生圆角（DWMWA_WINDOW_CORNER_PREFERENCE）提供，见 main.rs。
+transparent = false
 
 [app]
 withGlobalTauri = true

@@ -5802,6 +5802,59 @@ fn unregister_all_shortcuts(app: tauri::AppHandle, state: State<'_, HotkeyMap>) 
     app.global_shortcut().unregister_all().map_err(|e| format!("注销全部热键失败: {}", e))
 }
 
+// 电平/频谱推送订阅表：按窗口 label 记录是否需要 30Hz 数据。
+// 还没有任何窗口上报时保持旧行为（照常推送），避免影响壁纸窗/悬浮窗。
+static LEVELS_STREAMS: std::sync::Mutex<Option<std::collections::HashMap<String, bool>>> =
+    std::sync::Mutex::new(None);
+
+fn levels_stream_needed() -> bool {
+    let guard = LEVELS_STREAMS.lock().unwrap();
+    match guard.as_ref() {
+        None => true,
+        Some(map) if map.is_empty() => true,
+        Some(map) => map.values().any(|v| *v),
+    }
+}
+
+#[tauri::command]
+fn set_levels_stream_enabled(window: tauri::WebviewWindow, enabled: bool) {
+    let mut guard = LEVELS_STREAMS.lock().unwrap();
+    let map = guard.get_or_insert_with(std::collections::HashMap::new);
+    map.insert(window.label().to_string(), enabled);
+}
+
+/// 关闭 transparent 后，用 Win11 的 DWM 原生圆角保持窗口外观。
+/// 不支持的系统（Win10）调用会失败并自动保持直角，无需特殊处理。
+#[cfg(target_os = "windows")]
+fn apply_native_rounded_corners(window: &tauri::WebviewWindow) {
+    use std::ffi::c_void;
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            attribute: u32,
+            value: *const c_void,
+            size: u32,
+        ) -> i32;
+    }
+
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_ROUND: i32 = 2;
+
+    if let Ok(hwnd) = window.hwnd() {
+        let preference: i32 = DWMWCP_ROUND;
+        unsafe {
+            DwmSetWindowAttribute(
+                hwnd.0 as *mut c_void,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &preference as *const i32 as *const c_void,
+                std::mem::size_of::<i32>() as u32,
+            );
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(
@@ -5978,6 +6031,7 @@ fn main() {
             plugin::commands::plugin_music_providers,
             plugin::commands::plugin_music_call,
             style_plugins::style_wall_themes_scan,
+            set_levels_stream_enabled,
             style_plugins::style_wall_themes_dir,
             style_plugins::style_wall_themes_open_dir,
         ])
@@ -5988,6 +6042,12 @@ fn main() {
         .setup(|app| {
             // WASM 插件宿主：扫描 plugins/ 并加载已启用的插件
             app.manage(plugin::init(app.handle()));
+
+            // 窗口已改为不透明（省掉 DWM 逐像素透明合成），圆角交给 Win11 原生 DWM 圆角
+            #[cfg(target_os = "windows")]
+            if let Some(window) = app.get_webview_window("main") {
+                apply_native_rounded_corners(&window);
+            }
             // 初始化音频缓存（内存版：不写磁盘、不占 C 盘，默认上限 64MB ≈ 6~8 首歌）
             app.manage(MemoryAudioCache::new(64));
             // 系统托盘菜单
@@ -6061,6 +6121,10 @@ fn main() {
                 loop {
                     std::thread::sleep(std::time::Duration::from_millis(33));
                     tick = tick.wrapping_add(1);
+                    // 没有窗口需要电平/频谱时直接休眠，避免 30Hz 空推给前端主线程
+                    if !levels_stream_needed() {
+                        continue;
+                    }
                     let engine = app_handle.state::<Mutex<AudioEngine>>();
                     let Ok(eng) = engine.lock() else { continue };
                     if eng.is_empty() || eng.is_paused() {

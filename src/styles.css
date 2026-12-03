@@ -244,16 +244,8 @@ body.lyric-mode.lyric-bg-custom #lyric-page .lyric-bg {
   mix-blend-mode: screen;
 }
 
-/* 窗口拖动中：暂停流体背景动画，减少合成开销，松手即恢复 */
-body.is-window-moving .fluid-blob {
-  animation-play-state: paused !important;
-}
-/* 窗口拖动中：临时关闭毛玻璃，避免每帧重算模糊层导致拖动掉帧，松手恢复 */
-body.is-window-moving,
-body.is-window-moving * {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
+/* 窗口拖动相关的样式切换已全部移除：拖动开始/结束时的整文档样式重算
+   和层重建比拖动本身的绘制开销更容易造成顿挫。 */
 
 .blob-1 {
   width: 60vmax;
@@ -776,9 +768,6 @@ body.mosaic-mode #liked-list::-webkit-scrollbar {
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.15s;
-  /* 长列表优化：视口外的行跳过布局与绘制，滚动只处理可见行 */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 58px;
 }
 
 .song:hover {
@@ -1299,18 +1288,8 @@ input[type="range"]:hover::-webkit-slider-thumb {
 
 /* 关闭态：滑出动画结束后彻底隐藏（不销毁布局，避免测量失效），
    visibility 延迟到 0.45s 过渡结束，让模糊色块层停止合成 */
-#lyric-page:not(.open) {
-  visibility: hidden;
-  transition:
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.45s,
-    bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.45s;
-}
-
-#lyric-page:not(.open) .lyric-bg .fluid-blob {
-  animation-play-state: paused;
-}
+/* 歌词页关闭态只做位移+透明度，不再额外切换 visibility/动画状态：
+   开关歌词页时的合成层创建与销毁会表现为一卡一卡。 */
 
 /* ===== MV 播放页 ===== */
 #mv-page {
@@ -5421,8 +5400,6 @@ body.mosaic-mode.has-wall-bg .page {
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.15s;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 40px;
 }
 
 .pl-row:hover {
@@ -13713,17 +13690,6 @@ body[data-ui="base"]:not(.style-plugin-theme) .toplist-card .toplist-info {
   box-shadow: none !important;
 }
 
-/* ===== 滚动性能：滚动期间临时关闭高开销背景模糊 =====
-   backdrop-filter（叠加液态玻璃的 SVG 折射滤镜后更重）在滚动时会逐帧重算背景，
-   是长列表卡顿的主因。滚动期间降级为纯色背景，停止滚动后自动恢复。 */
-body.is-scrolling #top,
-body.is-scrolling #parse-bar,
-body.is-scrolling #playlist-area,
-body.is-scrolling .page-panel,
-body.is-scrolling #history-panel,
-body.is-scrolling #playlist-panel,
-body.is-scrolling .home-carousel,
-body.is-scrolling .search-page-bar {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
+/* 已移除"滚动期间临时关闭背景模糊"的机制：
+   每次滚动开始/停止都要销毁再重建模糊层，并引发整文档样式重算，
+   在首页这类多滚动容器的页面上反而制造周期性卡顿。 */

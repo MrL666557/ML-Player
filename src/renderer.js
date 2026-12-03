@@ -70,26 +70,101 @@ import {
 } from "./netease-extra.js";
 
 // ===== 卡顿诊断探针（仅 console 输出，不影响任何业务逻辑）=====
-// 目的：区分「主线程 JS 阻塞」与「GPU 合成层延迟」。
-// 抓到 ≥50ms 长任务 → 是 JS 侧某段同步代码阻塞，需查调用栈；
-// 抓不到但仍感觉卡 → 指向背景 fluid-blob / filter 动画 / 主题 CSS 等合成层压力。
+// 区分三类开销：脚本执行 / 样式与布局 / 绘制与合成。
+// long-animation-frame 能给出具体函数名、样式布局耗时、渲染耗时；
+// 不支持的环境自动退回 longtask（只有总时长）。
 if (typeof PerformanceObserver !== "undefined") {
   try {
-    const _jankLo = new PerformanceObserver((list) => {
-      for (const _e of list.getEntries()) {
-        if (_e.duration >= 50) {
-          console.warn("[卡顿探针] 主线程阻塞 " + _e.duration.toFixed(0) + "ms", {
-            页面: location.hash || "(首页)",
-            播放中: document.body.classList.contains("playing"),
-            马赛克墙: document.body.classList.contains("mosaic-mode"),
-            歌词模式: document.body.classList.contains("lyric-mode"),
-            时刻: new Date().toLocaleTimeString(),
-          });
+    // 结果同时存进内存：开发模式下控制台常开会显著放大开销，
+    // 建议关掉 DevTools 操作，结束后在控制台执行 copy(__jankLog.join("\n")) 取结果。
+    window.__jankLog = window.__jankLog || [];
+    const _jlog = (msg) => {
+      window.__jankLog.push(msg);
+      if (window.__jankLog.length > 400) window.__jankLog.shift();
+    };
+    const _ts = () => {
+      const d = new Date();
+      return (
+        d.toLocaleTimeString("zh-CN", { hour12: false }) +
+        "." +
+        String(d.getMilliseconds()).padStart(3, "0")
+      );
+    };
+    const _heapMB = () =>
+      typeof performance.memory !== "undefined"
+        ? Math.round(performance.memory.usedJSHeapSize / 1048576)
+        : -1;
+    const _activePage = () => {
+      const p = document.querySelector(".page.active");
+      return p ? p.id.replace(/^page-/, "") : "?";
+    };
+    const _report = (_e) => {
+      if (_e.duration < 50) return;
+      const page = _activePage();
+      let styleLayout = -1;
+      let render = -1;
+      let scripts = "";
+      if (_e.entryType === "long-animation-frame") {
+        if (_e.styleAndLayoutStart && _e.renderStart) {
+          styleLayout = Math.round(_e.renderStart - _e.styleAndLayoutStart);
         }
+        if (_e.renderStart) {
+          render = Math.round(_e.startTime + _e.duration - _e.renderStart);
+        }
+        const list = (_e.scripts || [])
+          .slice()
+          .sort((a, b) => b.duration - a.duration)
+          .slice(0, 3)
+          .map((s) => {
+            const file = (s.sourceURL || "").split("/").pop() || "(内联)";
+            return `${Math.round(s.duration)}ms ${s.sourceFunctionName || "(匿名)"}@${file}:${s.sourceCharPosition}`;
+          });
+        scripts = list.length ? list.join(" + ") : "无脚本归因";
       }
+      const nodes = document.getElementsByTagName("*").length;
+      const msg = `${_ts()} [卡顿探针] 阻塞${Math.round(_e.duration)}ms | 样式布局${styleLayout}ms | 渲染${render}ms | 脚本: ${scripts || "-"} | 页面:${page} | DOM:${nodes} | 堆:${_heapMB()}MB | 播放:${document.body.classList.contains("playing")} | 歌词:${document.body.classList.contains("lyric-mode")}`;
+      _jlog(msg);
+      console.warn(msg);
+    };
+    const _loaf = new PerformanceObserver((list) => {
+      list.getEntries().forEach(_report);
     });
-    _jankLo.observe({ entryTypes: ["longtask"] });
-    console.log("[卡顿探针] 已启动：≥50ms 的主线程阻塞会打印在控制台");
+    _loaf.observe({ type: "long-animation-frame", buffered: true });
+    const _lo = new PerformanceObserver((list) => {
+      list.getEntries().forEach(_report);
+    });
+    _lo.observe({ entryTypes: ["longtask"] });
+
+    // 堆内存采样：既记录 GC（大幅回落），也记录暴涨（大量分配）。
+    // 暴涨时刻能直接对上用户正在做的操作，用来定位分配源。
+    if (typeof performance.memory !== "undefined") {
+      let _lastHeap = performance.memory.usedJSHeapSize;
+      let _peakHeap = _lastHeap;
+      setInterval(() => {
+        const used = performance.memory.usedJSHeapSize;
+        if (used > _peakHeap) _peakHeap = used;
+        const delta = used - _lastHeap;
+        _lastHeap = used;
+        if (delta < -6 * 1048576) {
+          const msg = `${_ts()} [内存] GC 释放${Math.round(-delta / 1048576)}MB 当前${Math.round(used / 1048576)}MB 峰值${Math.round(_peakHeap / 1048576)}MB`;
+          _jlog(msg);
+          console.log(msg);
+          return;
+        }
+        if (delta > 8 * 1048576) {
+          let flags = "";
+          try {
+            flags = `歌词页:${$lyricPage && $lyricPage.classList.contains("open") ? 1 : 0} | AI调音:${eqAuto ? 1 : 0} | 浏览器EQ:${audioCtx ? 1 : 0} | 可视化:${curVisMode || "-"} | 播放:${document.body.classList.contains("playing") ? 1 : 0}`;
+          } catch (_) {}
+          const msg = `${_ts()} [内存] 暴涨+${Math.round(delta / 1048576)}MB 当前${Math.round(used / 1048576)}MB | 页面:${_activePage()} | ${flags}`;
+          _jlog(msg);
+          console.log(msg);
+        }
+      }, 500);
+    }
+    console.log(
+      "[卡顿探针] 已启动：结果同时保存在 __jankLog，关掉控制台操作后执行 copy(__jankLog.join(\"\\n\")) 取回",
+    );
   } catch (_) {}
 }
 
@@ -1286,87 +1361,11 @@ appWindow.onResized(() => {
     .catch((e) => console.error("[onResized isMaximized]", e));
 });
 
-// ================= 窗口拖动优化 =================
-// 拖动窗口（移动/缩放）时主线程被动画占满会导致掉帧。拖动期间把全局
-// requestAnimationFrame 限到 ~20fps 并暂停 CSS 流体动画，松手立即恢复全速。
-// 非拖动时透传原生（或壁纸窗已替换的）rAF，零额外开销。
-const _nativeRAF = window.requestAnimationFrame.bind(window);
-const _nativeCAF = window.cancelAnimationFrame.bind(window);
-let _winMoving = false;
-let _moveEndTimer = 0;
-const _MOVE_FPS = 20;
-const _moveMinGap = 1000 / _MOVE_FPS - 4; // ~46ms
-const _movePending = new Map();
-let _moveSeq = 1e9; // 避开原生 rAF 的 id 区间，防止 cancel 误判
-let _moveWaiting = false;
-let _moveLast = 0;
-
-function _movePump(ts) {
-  _moveWaiting = false;
-  if (!_winMoving || !_movePending.size) return;
-  if (ts - _moveLast < _moveMinGap) {
-    _moveSchedule();
-    return;
-  }
-  _moveLast = ts;
-  const batch = Array.from(_movePending);
-  _movePending.clear();
-  for (let i = 0; i < batch.length; i++) {
-    try {
-      batch[i][1](ts);
-    } catch (e) {
-      console.error(e);
-    }
-  }
-  if (_movePending.size) _moveSchedule();
-}
-function _moveSchedule() {
-  if (_moveWaiting) return;
-  _moveWaiting = true;
-  _nativeRAF(_movePump);
-}
-function _setWindowMoving(v) {
-  if (_winMoving === v) return;
-  _winMoving = v;
-  document.body.classList.toggle("is-window-moving", v);
-  if (!v) {
-    // 松手：立即 flush 剩余排队回调，避免动画停在半路
-    if (_movePending.size) {
-      const batch = Array.from(_movePending);
-      _movePending.clear();
-      const now = performance.now();
-      for (let i = 0; i < batch.length; i++) {
-        try {
-          batch[i][1](now);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-  }
-}
-window.requestAnimationFrame = (cb) => {
-  if (!_winMoving) return _nativeRAF(cb);
-  const id = ++_moveSeq;
-  _movePending.set(id, cb);
-  _moveSchedule();
-  return id;
-};
-window.cancelAnimationFrame = (id) => {
-  if (typeof id === "number" && _movePending.has(id)) {
-    _movePending.delete(id);
-    return;
-  }
-  _nativeCAF(id);
-};
-// 拖动检测：onMoved / onResized 任一触发即视为拖动中，松手 180ms 后恢复
-function _markWindowMoving() {
-  _setWindowMoving(true);
-  clearTimeout(_moveEndTimer);
-  _moveEndTimer = setTimeout(() => _setWindowMoving(false), 180);
-}
-appWindow.onMoved(_markWindowMoving).catch(() => {});
-appWindow.onResized(_markWindowMoving).catch(() => {});
+// 窗口拖动优化已整套移除。
+// 原实现：拖动时把全局 requestAnimationFrame 限流到 20fps、松手补跑排队回调，
+// 并切换 body.is-window-moving 触发样式重算。实际效果是拖动开始/结束各一次
+// 长任务 + 拖动中动画掉帧，正是"拖一下顿一下再跳到鼠标位置"的来源。
+// 现在拖动窗口不执行任何额外 JS，rAF 始终使用原生实现。
 
 // ================= 封面颜色提取 =================
 function extractCoverColors(imgUrl) {
@@ -2367,6 +2366,8 @@ let eqAutoAt = 0;
 function setEqAuto(on) {
   eqAuto = on;
   localStorage.setItem("mlbox:eq_auto", on ? "1" : "0");
+  // AI 调音需要实时频谱：开关变化时同步推送需求
+  syncLevelsStream();
   if (on) {
     // 不继承用户当前 EQ：AI 从自己的参考曲线开始，再做频谱与情绪修正。
     eqAutoBase = normalizeEQGains([2, 2.8, 1.4, -1.2, -1.5, 0.6, 1.4, 1.8, 2.2, 1.6]);
@@ -2977,18 +2978,64 @@ function hideToast() {
   $toast?.setAttribute("aria-hidden", "true");
 }
 
+// 高频写（最近播放、播放统计等）先进内存，防抖落盘，避免同步 localStorage 写阻塞主线程。
+// 缓存里存的是序列化后的字符串，读时仍然 JSON.parse，保证调用方每次拿到新对象。
+const jsonWriteCache = new Map(); // key -> { text, dirty }
+let jsonWriteTimer = 0;
+
+function flushJSONWrites() {
+  if (jsonWriteTimer) {
+    clearTimeout(jsonWriteTimer);
+    jsonWriteTimer = 0;
+  }
+  for (const [key, entry] of jsonWriteCache) {
+    if (!entry.dirty) continue;
+    try {
+      localStorage.setItem(key, entry.text);
+    } catch (e) {}
+    jsonWriteCache.delete(key);
+  }
+}
+
+function scheduleJSONFlush() {
+  if (jsonWriteTimer) return;
+  jsonWriteTimer = setTimeout(flushJSONWrites, 300);
+}
+
+window.addEventListener("pagehide", flushJSONWrites);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) flushJSONWrites();
+});
+
 function readJSON(key, fallback) {
+  const pending = jsonWriteCache.get(key);
+  if (pending && pending.dirty) {
+    try {
+      return JSON.parse(pending.text);
+    } catch (e) {}
+  }
   try {
     const v = localStorage.getItem(key);
     return v ? JSON.parse(v) : fallback;
   } catch (e) {
     localStorage.removeItem(key);
+    jsonWriteCache.delete(key);
     return fallback;
   }
 }
 
 function writeJSON(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  jsonWriteCache.set(key, { text: JSON.stringify(value), dirty: true });
+  scheduleJSONFlush();
+}
+
+// 非首屏必需的初始化放到空闲时执行，缩短启动后的主线程占用
+function runWhenIdle(fn, timeout = 1500) {
+  if ("requestIdleCallback" in window) {
+    requestIdleCallback(() => fn(), { timeout });
+  } else {
+    setTimeout(fn, 200);
+  }
 }
 
 function songKey(song) {
@@ -3513,7 +3560,11 @@ function syncMtPlayIcon(tile) {
 
 // 同步音乐墙卡片（放大卡片）的播放状态
 function syncMosaicPlayIcon() {
-  const tile = document.querySelector(".mosaic-tile.expanded");
+  // 优先用当前记录的放大卡片：querySelector 可能命中隐藏墙里的旧卡片
+  const tile =
+    mosaicExpandedTile && mosaicExpandedTile.isConnected
+      ? mosaicExpandedTile
+      : document.querySelector(".mosaic-tile.expanded");
   if (tile) syncMtPlayIcon(tile);
 }
 
@@ -5992,6 +6043,9 @@ function markActiveRow() {
   document
     .querySelectorAll(".shelf-wall")
     .forEach((wall) => syncShelfActive(wall));
+  // 切歌后也要刷新放大卡片的播放/暂停图标：
+  // 播放状态没变时（自动下一首、暂停中切歌）不会走 updatePlayButton
+  syncMosaicPlayIcon();
   if ($playlistPanel && $playlistPanel.style.display !== "none") {
     renderPlaylistPanel();
     const active = $playlistList.querySelector(".pl-row.active");
@@ -7579,6 +7633,17 @@ function applyVisMode(modeKey) {
   syncVisStyleSelect();
   syncLyricVisPanel();
   syncAiPvTextMode();
+
+  // 上面各分支会无条件 start() 对应引擎，包括"启动时恢复上次样式"的场景。
+  // 歌词页没打开时（主页/音乐墙/设置页）必须立刻停掉，否则 rAF 会一直空转，
+  // 持续占用主线程并制造抖动。壁纸窗/悬浮歌词窗始终需要动画。
+  if (
+    !$lyricPage?.classList.contains("open") &&
+    !IS_FLOAT_WINDOW &&
+    !IS_PV_WALL
+  ) {
+    pauseLyricVisualizers();
+  }
 }
 
 // 切换样式时先淡出、换完再淡入，避免重排瞬间闪跳
@@ -7620,7 +7685,8 @@ flowPage = new FlowLyric($lyricLines, {
   onWordFocus: (el) => syncAiPvWordFocus(el),
 });
 flowPage.setEffects({ glow: flowGlowOn(), blur: flowBlurOn() });
-flowPage.start();
+// 不在模块加载时启动：由 applyVisMode 在歌词页真正打开时才启动，
+// 否则应用一启动就会有一个 rAF 循环常驻，主页/音乐墙也跟着抖。
 
 visClassic = new ClassicVisualizer($lyricLines, {
   getPositionMs: lyricPositionMs,
@@ -10139,6 +10205,7 @@ function startNativePolling() {
 let visibilityResumeTimer = 0;
 document.addEventListener("visibilitychange", () => {
   clearTimeout(visibilityResumeTimer);
+  syncLevelsStream();
   if (nativePollTimer) startNativePolling();
   if (document.hidden) {
     pauseLyricVisualizers();
@@ -12318,30 +12385,34 @@ document
   ?.addEventListener("click", () => syncNeteaseLikedSongs(true));
 
 // 每日推荐横向滚动：仅滚轮纵向转横向（不再支持按住拖动）
-if ($homeDailyRow) {
-  $homeDailyRow.addEventListener(
+// 首页横向滚动行：滚轮写入合并到 rAF，一帧只写一次。
+// 注意用 behavior:"instant" 绕过 CSS 的 scroll-behavior:smooth——
+// 否则每个滚轮事件都会触发一段滚动动画，高频滚动时动画反复重启，表现为发涩、卡顿。
+function bindHomeRowWheel(el) {
+  if (!el) return;
+  let pending = 0;
+  let raf = 0;
+  el.addEventListener(
     "wheel",
     (e) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      if ($homeDailyRow.scrollWidth <= $homeDailyRow.clientWidth) return;
-      $homeDailyRow.scrollLeft += e.deltaY;
+      if (el.scrollWidth <= el.clientWidth) return;
       e.preventDefault();
+      pending += e.deltaY;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        const d = pending;
+        pending = 0;
+        raf = 0;
+        if (d) el.scrollTo({ left: el.scrollLeft + d, behavior: "instant" });
+      });
     },
     { passive: false },
   );
 }
-
+bindHomeRowWheel($homeDailyRow);
 // 推荐歌单行：鼠标滚轮转成横向滚动，方便看到右侧剩余歌单
-$homePlRow?.addEventListener(
-  "wheel",
-  (e) => {
-    if ($homePlRow.scrollWidth <= $homePlRow.clientWidth) return;
-    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-    e.preventDefault();
-    $homePlRow.scrollLeft += e.deltaY;
-  },
-  { passive: false },
-);
+bindHomeRowWheel($homePlRow);
 
 
 // ================= 设置弹窗（VS Code 风格：左分类 + 右内容） =================
@@ -13940,6 +14011,22 @@ if (!IS_FLOAT_WINDOW) {
 // 启动时应用强度与音频响应状态
 applyVisIntensity();
 applyAudioReactState();
+
+// 按需推送：主窗口只有歌词页打开或 AI 调音开启时才需要 30Hz 电平/频谱；
+// 壁纸窗/悬浮歌词窗始终需要。Rust 侧按窗口 label 汇总，任一窗口需要就继续推。
+function syncLevelsStream() {
+  let need = true;
+  if (!IS_PV_WALL && !IS_FLOAT_WINDOW) {
+    // 主窗口：AI 调音始终需要频谱；歌词页动效只在歌词页打开且窗口可见时需要。
+    // 最小化/后台时若只有歌词页这个消费者，推送一并停掉，回前台再恢复。
+    need =
+      !!eqAuto ||
+      (!document.hidden &&
+        !!($lyricPage && $lyricPage.classList.contains("open")));
+  }
+  tauriInvoke("set_levels_stream_enabled", { enabled: need }).catch(() => {});
+}
+syncLevelsStream();
 
 // ===== 歌词 PV 可视化 =====
 const PV_STYLE_KEY = "mlbox:pv_style";
@@ -16722,6 +16809,8 @@ function closeLyricPage() {
   // PV 模式状态保留，下次打开歌词页自动恢复
   syncPvRunning();
   syncAiPvRunning();
+  // 歌词页已关：若没有其他消费者，让 Rust 停止 30Hz 电平推送
+  syncLevelsStream();
   // 退出歌词页时同步退出全屏
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
@@ -16792,6 +16881,8 @@ function endAiPvScatterPreview() {
 // 配置可能在歌词页关闭时就已经应用，打开时必须再同步一次，否则看起来“开不开都一样”。
 function activateLyricPage() {
   syncLyricClockNow();
+  // 歌词页打开：通知 Rust 恢复 30Hz 电平/频谱推送
+  syncLevelsStream();
   resumeCurrentLyricVisualizer();
   recenterLyric();
   // 歌词页铺满时音乐墙被遮挡：先停掉墙上的逐字歌词与视差 rAF，关闭时再恢复
@@ -18426,23 +18517,9 @@ document.addEventListener("mousemove", (e) => {
   }, 3000);
 });
 
-// ================= 滚动性能：滚动期间临时关闭大面板的 backdrop-filter =================
-// 毛玻璃（叠加液态玻璃 SVG 折射滤镜后更重）会在滚动时逐帧重算背景，
-// 是各列表滚动的帧率杀手。滚动时给 body 打标记降级，停止滚动后恢复。
-let scrollIdleTimer = 0;
-document.addEventListener(
-  "scroll",
-  () => {
-    if (!document.body.classList.contains("is-scrolling")) {
-      document.body.classList.add("is-scrolling");
-    }
-    clearTimeout(scrollIdleTimer);
-    scrollIdleTimer = setTimeout(() => {
-      document.body.classList.remove("is-scrolling");
-    }, 180);
-  },
-  { capture: true, passive: true },
-);
+// 注意：这里不再有"滚动时临时关闭 backdrop-filter"的全局监听。
+// 旧实现会在每次滚动开始/停止时增删 body.is-scrolling，触发整文档样式重算
+// 和模糊层的销毁/重建，滚动中稍一停顿就重复一次，比一直开着模糊更卡。
 
 document.getElementById("refresh-btn").addEventListener("click", () => {
   if (state.curType === "local") {
@@ -21147,8 +21224,8 @@ if (window.__TAURI__?.event) {
   });
 }
 
-// 初始化热键
-initGlobalHotkeys();
+// 初始化热键（全局注册走 IPC，空闲时再做，不占首屏）
+runWhenIdle(initGlobalHotkeys);
 
 // ================= E2 应用内键盘快捷键 =================
 function isTypingTarget(el) {
