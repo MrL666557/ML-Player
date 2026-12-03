@@ -746,9 +746,9 @@ body[data-ui="film"] .song-action:hover {
 }
 
 body[data-ui="film"] .modal-overlay {
-  background: rgba(0, 0, 0, 0.76);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* 全屏遮罩不再做 backdrop-filter：整屏模糊在开关弹窗时开销最大，
+     深色底已足够压住背景，改用更深的遮罩补偿 */
+  background: rgba(0, 0, 0, 0.82);
 }
 
 body[data-ui="film"] .modal {
@@ -765,8 +765,9 @@ body[data-ui="film"] .modal {
   box-shadow:
     inset 0 1px 0 rgba(255, 236, 196, 0.04),
     0 28px 80px rgba(0, 0, 0, 0.68);
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
-  backdrop-filter: blur(24px) saturate(120%);
+  /* 背景本身不透明，backdrop-filter 对视觉无贡献，直接去掉省掉大块模糊栅格化 */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 body[data-ui="film"] .modal::before {
@@ -1346,7 +1347,7 @@ body[data-ui="film"] #mv-page .mv-bg .fluid-blob {
 }
 
 body[data-ui="film"] .modal-overlay {
-  background: rgba(7, 8, 11, 0.74);
+  background: rgba(7, 8, 11, 0.82);
 }
 
 body[data-ui="film"] .app-modal-backdrop {

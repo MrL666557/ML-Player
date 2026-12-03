@@ -745,9 +745,8 @@ body[data-ui="poster"] #player .vol button {
 }
 
 body[data-ui="poster"] .modal-overlay {
-  background: rgba(0, 0, 0, 0.78);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* 去掉全屏 backdrop-filter：开关弹窗时整屏模糊建立/拆除是主要卡顿来源 */
+  background: rgba(0, 0, 0, 0.82);
 }
 
 body[data-ui="poster"] .modal {

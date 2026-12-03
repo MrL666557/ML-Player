@@ -3194,6 +3194,7 @@ function renderList() {
   cancelWallCenter($list.querySelector(".film-wall"));
   $list.querySelector(".poster-wall")?._coverObserver?.disconnect();
   $list.querySelector(".film-wall")?._coverObserver?.disconnect();
+  $list.querySelector(".film-wall")?._releaseObserver?.disconnect();
   $list.querySelector(".constellation-wall")?._coverObserver?.disconnect();
   $list.innerHTML = "";
   if (!state.playlist.length) {
@@ -4467,6 +4468,11 @@ function bindWallPan(wall, axis = "x") {
     if (drag && !drag.captured && e.pointerType === "mouse") endDrag();
   });
 
+  // 滚轮增量先累计，同一帧只写一次 scrollLeft/scrollTop：
+  // 高频 wheel 事件不再逐个触发同步布局，滚动更跟手
+  let wheelPendingX = 0;
+  let wheelPendingY = 0;
+  let wheelRaf = 0;
   wall.addEventListener(
     "wheel",
     (e) => {
@@ -4477,12 +4483,25 @@ function bindWallPan(wall, axis = "x") {
       cancelWallCenter(wall);
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 320 : 1;
       if (horizontal) {
-        wall.scrollLeft += dominant * unit;
+        wheelPendingX += dominant * unit;
         e.preventDefault();
       }
       if (vertical) {
-        wall.scrollTop += dominant * unit;
+        wheelPendingY += dominant * unit;
         e.preventDefault();
+      }
+      if (!wheelRaf) {
+        wheelRaf = requestAnimationFrame(() => {
+          wheelRaf = 0;
+          if (wheelPendingX) {
+            wall.scrollLeft += wheelPendingX;
+            wheelPendingX = 0;
+          }
+          if (wheelPendingY) {
+            wall.scrollTop += wheelPendingY;
+            wheelPendingY = 0;
+          }
+        });
       }
     },
     { passive: false },
@@ -4702,6 +4721,27 @@ function renderFilmWall(container = $list, songs = state.playlist, options = {})
     wall._coverObserver = coverObserver;
   }
 
+  // 离屏释放：滚出可视区较远的卡片清空封面背景，回来时重新加载，
+  // 避免整库的封面解码图长期常驻内存（库越大越容易卡顿/吃显存）
+  let releaseObserver = null;
+  if (typeof IntersectionObserver !== "undefined") {
+    releaseObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const card = entry.target;
+          if (entry.isIntersecting) {
+            // 只有加载过一次的卡片才在回到附近时重载，新卡片仍按 700px 懒加载
+            if (card._coverEverLoaded) card._loadCover?.();
+          } else {
+            card._releaseCover?.();
+          }
+        }
+      },
+      { root: wall, rootMargin: "0px 2000px" },
+    );
+    wall._releaseObserver = releaseObserver;
+  }
+
   bindWallCardClick(wall);
   bindWallPan(wall, "x");
 
@@ -4722,10 +4762,17 @@ function renderFilmWall(container = $list, songs = state.playlist, options = {})
 
       const cover = document.createElement("div");
       cover.className = "poster-cover film-cover";
+      card._coverEverLoaded = false;
       card._loadCover = () => {
         if (!song.pic || cover.dataset.loaded) return;
         cover.dataset.loaded = "1";
+        card._coverEverLoaded = true;
         cover.style.backgroundImage = `url("${coverUrl(song.pic, 500)}")`;
+      };
+      card._releaseCover = () => {
+        if (!cover.dataset.loaded) return;
+        delete cover.dataset.loaded;
+        cover.style.backgroundImage = "";
       };
 
       const play = document.createElement("span");
@@ -4752,6 +4799,7 @@ function renderFilmWall(container = $list, songs = state.playlist, options = {})
       registerWallCard(wall, card.dataset.key, card);
       if (coverObserver) coverObserver.observe(card);
       else card._loadCover?.();
+      if (releaseObserver) releaseObserver.observe(card);
     }
     if (cursor < songs.length) {
       // 墙宽还不完整，先只同步高亮/播放图标
@@ -6066,7 +6114,7 @@ setInterval(() => {
 }, 1000);
 
 setInterval(() => {
-  if (currentPageName === "home") renderHomeStats();
+  if (!document.hidden && currentPageName === "home") renderHomeStats();
 }, 30000);
 
 // 切歌/停止时彻底释放 B 站音频
@@ -7933,6 +7981,7 @@ function initPvWallWindow() {
   let wallLayoutSig = "";
   let wallIntensitySig = "";
   setInterval(() => {
+    if (document.hidden) return;
     applyWallPalette(null);
     // 可视化个性化参数实时跟随主窗（内容没变就不重复合并）
     const paramsSig = localStorage.getItem("mlbox:pv_params") || "";
@@ -10940,6 +10989,7 @@ function renderLiked() {
   cancelWallCenter($likedList.querySelector(".film-wall"));
   $likedList.querySelector(".poster-wall")?._coverObserver?.disconnect();
   $likedList.querySelector(".film-wall")?._coverObserver?.disconnect();
+  $likedList.querySelector(".film-wall")?._releaseObserver?.disconnect();
   $likedList.querySelector(".constellation-wall")?._coverObserver?.disconnect();
   $likedList.innerHTML = "";
   if (!liked.length) {
@@ -11365,26 +11415,147 @@ function renderHomeGreeting() {
   $homeDate.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · 星期${week}`;
 }
 
-const HOME_ANNOUNCEMENTS = [
-  {
-    tag: "新功能",
-    title: "桌面 可视化 壁纸",
-    desc: "进入歌词页，打开设置勾选「桌面壁纸」让可视化动画铺满整个桌面。",
-    bg: "linear-gradient(120deg, #14395e, #0e7490 60%, #155e75)",
-  },
-  {
-    tag: "已优化",
-    title: "EQ 自动启用",
-    desc: "打开软件播放音乐时会自动开启均衡器，可在 EQ 面板切换预设。",
-    bg: "linear-gradient(120deg, #312e81, #4c1d95 55%, #0e7490)",
-  },
-  {
-    tag: "提示",
-    title: "封面墙滑动体验",
-    desc: "鼠标滑动封面墙，点击卡片播放并暂停视差，放大后可切歌、收藏。",
-    bg: "linear-gradient(120deg, #0f766e, #155e75 50%, #1e3a8a)",
-  },
-];
+// ===== 首页轮播：问候 / 听歌数据 / 猜歌 / 一键直达 =====
+let homeQuiz = null;
+let homeCarouselHovered = false;
+let homeQuizHoldUntil = 0;
+
+function carouselEscape(text) {
+  return String(text == null ? "" : text).replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+  );
+}
+
+function carouselGreeting() {
+  const h = new Date().getHours();
+  if (h < 5) return { tag: "夜深了", title: "还有音乐陪着你", desc: "睡不着的夜里，挑一首慢一点的歌吧。" };
+  if (h < 11) return { tag: "早上好", title: "用一首歌开机", desc: "伸个懒腰，今天也从喜欢的旋律开始。" };
+  if (h < 14) return { tag: "中午好", title: "午间充个电", desc: "关掉消息，安静听完一首再继续。" };
+  if (h < 18) return { tag: "下午好", title: "给耳朵放个风", desc: "手头的活先放一放，听一段副歌再说。" };
+  if (h < 23) return { tag: "晚上好", title: "夜色适合听歌", desc: "把灯调暗一点，让房间只剩音乐。" };
+  return { tag: "该睡了", title: "最后再听一首", desc: "设个定时，别让音乐陪你到太晚。" };
+}
+
+function carouselSlide(label, title, desc, bg, extra = "") {
+  return `
+      <div class="home-slide" style="background:${bg}">
+        <span class="home-slide-tag">${label}</span>
+        <h3>${title}</h3>
+        ${desc ? `<p>${desc}</p>` : ""}
+        ${extra}
+      </div>`;
+}
+
+function carouselShortSpan(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 60) return `${s} 秒`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} 分钟`;
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return mm ? `${h} 小时 ${mm} 分` : `${h} 小时`;
+}
+
+// 从播放记录里挑「本周循环最多」做猜歌题，不足 4 首则不生成
+function buildHomeQuiz(snap) {
+  const top = snap.songs && snap.songs[0];
+  if (!top || !top.key || !top.title) return null;
+  const seen = new Set([top.key]);
+  const pool = [];
+  for (const item of snap.songs.slice(1)) {
+    if (item.key && item.title && !seen.has(item.key)) {
+      seen.add(item.key);
+      pool.push(item);
+    }
+  }
+  for (const item of snap.recent || []) {
+    if (item.key && item.title && !seen.has(item.key)) {
+      seen.add(item.key);
+      pool.push(item);
+    }
+  }
+  if (pool.length < 3) return null;
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const options = [{ key: top.key, title: top.title }];
+  for (const item of pool.slice(0, 3)) options.push({ key: item.key, title: item.title });
+  for (let i = options.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return { answerKey: top.key, answerTitle: top.title, plays: top.plays || 0, options };
+}
+
+function buildHomeSlides() {
+  const snap = listenStats.snapshot(7);
+  const slides = [];
+  const greet = carouselGreeting();
+  slides.push(
+    carouselSlide(
+      greet.tag,
+      greet.title,
+      greet.desc,
+      "linear-gradient(120deg, #3b1d63, #6d28d9 55%, #0e7490)",
+      `<div class="home-slide-actions">
+         <button class="home-btn" data-carousel-action="shuffle">随便听一首</button>
+       </div>`,
+    ),
+  );
+
+  if (snap.rangeSec >= 60 || snap.streak > 1) {
+    const bits = [];
+    if (snap.rangeSec >= 60) bits.push(`本周已经听了 ${carouselShortSpan(snap.rangeSec)}`);
+    if (snap.streak > 1) bits.push(`连续 ${snap.streak} 天没断过`);
+    const topArtist = snap.artists && snap.artists[0] && snap.artists[0].name;
+    slides.push(
+      carouselSlide(
+        "你的数据",
+        snap.streak > 2 ? `已经连续听了 ${snap.streak} 天` : "这周的音乐足迹",
+        `${bits.join("，")}${topArtist ? `，最常听的是 ${carouselEscape(topArtist)}。` : "。"}`,
+        "linear-gradient(120deg, #4c1d33, #be185d 55%, #7c2d12)",
+      ),
+    );
+  }
+
+  homeQuiz = buildHomeQuiz(snap);
+  if (homeQuiz) {
+    slides.push(
+      carouselSlide(
+        "猜一猜",
+        "本周你循环最多的是哪首？",
+        null,
+        "linear-gradient(120deg, #14532d, #0f766e 55%, #1e3a8a)",
+        `<div class="home-quiz-opts">
+           ${homeQuiz.options
+             .map(
+               (item) =>
+                 `<button class="home-quiz-opt" data-quiz-key="${carouselEscape(item.key)}">${carouselEscape(item.title)}</button>`,
+             )
+             .join("")}
+         </div>
+         <div class="home-quiz-tip" hidden></div>`,
+      ),
+    );
+  }
+
+  slides.push(
+    carouselSlide(
+      "一键直达",
+      "想做点什么？",
+      "歌词和设置都能从这里一步打开。",
+      "linear-gradient(120deg, #164e63, #0e7490 55%, #1e3a8a)",
+      `<div class="home-slide-actions">
+         <button class="home-btn" data-carousel-action="lyric">打开歌词页</button>
+         <button class="home-btn" data-carousel-action="settings">去设置逛逛</button>
+       </div>`,
+    ),
+  );
+
+  return slides;
+}
 
 let homeCarouselIndex = 0;
 let homeCarouselTimer = null;
@@ -11397,27 +11568,113 @@ function updateHomeCarousel() {
 }
 
 function renderHomeCarousel() {
-  $homeCarouselTrack.innerHTML = HOME_ANNOUNCEMENTS.map(
-    (item) => `
-      <div class="home-slide" style="background:${item.bg}">
-        <span class="home-slide-tag">${item.tag}</span>
-        <h3>${item.title}</h3>
-        <p>${item.desc}</p>
-      </div>`,
-  ).join("");
-  $homeCarouselDots.innerHTML = HOME_ANNOUNCEMENTS.map(
-    (_, i) =>
-      `<button class="home-dot${i === 0 ? " active" : ""}" data-i="${i}"></button>`,
-  ).join("");
+  const slides = buildHomeSlides();
+  $homeCarouselTrack.innerHTML = slides.join("");
+  $homeCarouselDots.innerHTML = slides
+    .map(
+      (_, i) =>
+        `<button class="home-dot${i === 0 ? " active" : ""}" data-i="${i}"></button>`,
+    )
+    .join("");
   homeCarouselIndex = 0;
   updateHomeCarousel();
   if (homeCarouselTimer) clearInterval(homeCarouselTimer);
   homeCarouselTimer = setInterval(() => {
-    if (currentPageName !== "home") return;
-    homeCarouselIndex = (homeCarouselIndex + 1) % HOME_ANNOUNCEMENTS.length;
+    if (document.hidden || currentPageName !== "home") return;
+    if (homeCarouselHovered || Date.now() < homeQuizHoldUntil) return;
+    homeCarouselIndex = (homeCarouselIndex + 1) % slides.length;
     updateHomeCarousel();
-  }, 5000);
+  }, 6000);
 }
+
+// 悬停暂停、圆点跳转、卡片内交互
+const $homeCarouselShell = $homeCarouselTrack.closest(".home-carousel");
+$homeCarouselShell?.addEventListener("mouseenter", () => {
+  homeCarouselHovered = true;
+});
+$homeCarouselShell?.addEventListener("mouseleave", () => {
+  homeCarouselHovered = false;
+});
+
+$homeCarouselDots.addEventListener("click", (event) => {
+  const dot = event.target.closest(".home-dot");
+  if (!dot) return;
+  const index = Number(dot.dataset.i);
+  if (!Number.isFinite(index)) return;
+  homeCarouselIndex = index;
+  updateHomeCarousel();
+});
+
+$homeCarouselTrack.addEventListener("click", (event) => {
+  const quizOpt = event.target.closest(".home-quiz-opt");
+  if (quizOpt) {
+    handleHomeQuizPick(quizOpt);
+    return;
+  }
+  const actionBtn = event.target.closest("[data-carousel-action]");
+  if (!actionBtn) return;
+  const action = actionBtn.dataset.carouselAction;
+  if (action === "lyric") {
+    openLyricPageNow();
+  } else if (action === "settings") {
+    openSettingsModal("appearance");
+  } else if (action === "shuffle") {
+    const liked = getLiked();
+    if (liked.length) {
+      playSongFromList(liked, Math.floor(Math.random() * liked.length));
+    } else {
+      const recent = getRecentSongs();
+      if (recent.length) playSongFromList(recent, 0);
+    }
+  }
+});
+
+function handleHomeQuizPick(btn) {
+  const quiz = homeQuiz;
+  const slide = btn.closest(".home-slide");
+  if (!quiz || !slide || slide.dataset.answered) return;
+  slide.dataset.answered = "1";
+  const correct = btn.dataset.quizKey === quiz.answerKey;
+  slide.querySelectorAll(".home-quiz-opt").forEach((item) => {
+    item.disabled = true;
+    if (item.dataset.quizKey === quiz.answerKey) item.classList.add("is-right");
+  });
+  if (!correct) btn.classList.add("is-wrong");
+  const tip = slide.querySelector(".home-quiz-tip");
+  if (tip) {
+    tip.hidden = false;
+    tip.textContent = correct
+      ? `猜对啦！《${quiz.answerTitle}》你一共听了 ${quiz.plays} 次。`
+      : `其实是《${quiz.answerTitle}》，你听过 ${quiz.plays} 次，下次记住啦。`;
+  }
+  // 答完停留一会儿，别马上翻页
+  homeQuizHoldUntil = Date.now() + 6000;
+}
+
+// 轮播里的小宠物：点击聊一句
+const $homePet = document.getElementById("home-pet");
+const $homePetBubble = document.getElementById("home-pet-bubble");
+let homePetTimer = 0;
+
+function homePetSay() {
+  const h = new Date().getHours();
+  const snap = listenStats.snapshot(7);
+  const lines = [];
+  if (h < 5) lines.push("这么晚还在听？记得早点睡。");
+  else if (h >= 23) lines.push("夜深啦，把音量调小一点。");
+  if (snap.streak >= 3) lines.push(`连续听歌 ${snap.streak} 天，我记住你啦。`);
+  if (isPlaybackPlaying()) lines.push("这首我也喜欢，一起听完。");
+  lines.push("今天想听点什么？", "点一首喜欢的歌吧。", "我就在这儿陪你听。");
+  return lines[Math.floor(Math.random() * lines.length)];
+}
+
+$homePet?.addEventListener("click", () => {
+  if (!$homePetBubble) return;
+  $homePetBubble.textContent = homePetSay();
+  $homePet.classList.add("is-talking");
+  clearTimeout(homePetTimer);
+  homePetTimer = setTimeout(() => $homePet.classList.remove("is-talking"), 3000);
+});
 
 function renderHomeRecent() {
   const recent = getRecentSongs();
@@ -12060,7 +12317,7 @@ document
   .getElementById("home-sync-likes")
   ?.addEventListener("click", () => syncNeteaseLikedSongs(true));
 
-// 每日推荐横向滚动：滚轮纵向转横向 + 按住拖动
+// 每日推荐横向滚动：仅滚轮纵向转横向（不再支持按住拖动）
 if ($homeDailyRow) {
   $homeDailyRow.addEventListener(
     "wheel",
@@ -12071,40 +12328,6 @@ if ($homeDailyRow) {
       e.preventDefault();
     },
     { passive: false },
-  );
-
-  let dragStartX = 0;
-  let dragStartLeft = 0;
-  let dragActive = false;
-  let dragMoved = false;
-  $homeDailyRow.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    dragActive = true;
-    dragMoved = false;
-    dragStartX = e.clientX;
-    dragStartLeft = $homeDailyRow.scrollLeft;
-    $homeDailyRow.classList.add("dragging");
-  });
-  window.addEventListener("pointermove", (e) => {
-    if (!dragActive) return;
-    const dx = e.clientX - dragStartX;
-    if (Math.abs(dx) > 4) dragMoved = true;
-    $homeDailyRow.scrollLeft = dragStartLeft - dx;
-  });
-  window.addEventListener("pointerup", () => {
-    if (!dragActive) return;
-    dragActive = false;
-    $homeDailyRow.classList.remove("dragging");
-  });
-  $homeDailyRow.addEventListener(
-    "click",
-    (e) => {
-      if (!dragMoved) return;
-      dragMoved = false;
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    true,
   );
 }
 
@@ -14598,6 +14821,7 @@ if (!IS_FLOAT_WINDOW) {
   syncImageUI();
   // BPM 是播放中逐步估出来的，定期刷新一行状态即可
   setInterval(() => {
+    if (document.hidden) return;
     if (decorLayer.isEnabled("image") && decorLayer.imageSrc() && $imgMeta) {
       syncImageUI();
     }
@@ -16489,6 +16713,10 @@ function closeLyricPage() {
   $lyricPage.classList.remove("open");
   $lyricToggle.classList.remove("active");
   document.body.classList.remove("lyric-mode");
+  // 歌词页已滑出：停掉可视化引擎，避免隐藏后仍每帧绘制
+  pauseLyricVisualizers();
+  // 音乐墙重新可见：恢复被歌词页暂停的逐字歌词 rAF
+  if (mosaicExpandedTile && curLine >= 0) startMosaicWordRaf(curLine);
   // riser / scatter：退出歌词页只关闭可视化，保留当前歌词样式
   exitLyricPageVisual();
   // PV 模式状态保留，下次打开歌词页自动恢复
@@ -16566,6 +16794,12 @@ function activateLyricPage() {
   syncLyricClockNow();
   resumeCurrentLyricVisualizer();
   recenterLyric();
+  // 歌词页铺满时音乐墙被遮挡：先停掉墙上的逐字歌词与视差 rAF，关闭时再恢复
+  stopMosaicWordRaf();
+  if (mosaicRafId) {
+    cancelAnimationFrame(mosaicRafId);
+    mosaicRafId = null;
+  }
   // 自定义字体只服务歌词页：进入歌词页再加载，避免启动时下载大字体文件
   if (getStoredLrcFont() === CUSTOM_FONT_TOKEN && !customFontLoaded) {
     loadCustomFont().then(() => {
@@ -18265,6 +18499,7 @@ const AUDIO_OUTPUT_POLL_MS = 3000;
 let lastDefaultOutputName = "";
 let lastAudioOutputDevices = [];
 let audioOutputPolling = false;
+let audioOutputTimer = null;
 let outputReconnectTimer = 0;
 let outputPollTicks = 0;
 
@@ -18382,12 +18617,31 @@ async function initAudioOutputDevices() {
     fillAudioOutputOptions(devices, defaultName);
   } catch (_) {}
   setTimeout(() => {
-    pollAudioOutput();
-    setInterval(pollAudioOutput, AUDIO_OUTPUT_POLL_MS);
+    startAudioOutputPolling();
   }, 1500);
 }
 
+// 设备轮询跟着窗口可见性启停：窗口在后台时不发 IPC、不占主线程
+function startAudioOutputPolling() {
+  if (audioOutputTimer || IS_FLOAT_WINDOW || IS_PV_WALL) return;
+  if (document.hidden || !$audioOutputDevice) return;
+  pollAudioOutput();
+  audioOutputTimer = setInterval(pollAudioOutput, AUDIO_OUTPUT_POLL_MS);
+}
+
+function stopAudioOutputPolling() {
+  if (!audioOutputTimer) return;
+  clearInterval(audioOutputTimer);
+  audioOutputTimer = null;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopAudioOutputPolling();
+  else startAudioOutputPolling();
+});
+
 async function pollAudioOutput(forceList = false) {
+  if (document.hidden) return;
   if (!$audioOutputDevice || audioOutputPolling || IS_FLOAT_WINDOW || IS_PV_WALL) return;
   audioOutputPolling = true;
   try {
@@ -20611,13 +20865,29 @@ bindMosaicParallax();
 
 // ================= 全局热键 =================
 const HOTKEY_STORAGE_KEY = "mlbox:hotkeys";
-const HOTKEY_ACTIONS = ["playPause", "prev", "next"];
+const HOTKEY_ACTIONS = [
+  "playPause",
+  "prev",
+  "next",
+  "volumeUp",
+  "volumeDown",
+  "mute",
+  "seekBackward",
+  "seekForward",
+  "toggleLyric",
+];
 
 // 默认热键
 const DEFAULT_HOTKEYS = {
   playPause: "Ctrl+Alt+Space",
   prev: "Ctrl+Alt+ArrowLeft",
   next: "Ctrl+Alt+ArrowRight",
+  volumeUp: "Ctrl+Alt+ArrowUp",
+  volumeDown: "Ctrl+Alt+ArrowDown",
+  mute: "Ctrl+Alt+M",
+  seekBackward: "Ctrl+Alt+Shift+ArrowLeft",
+  seekForward: "Ctrl+Alt+Shift+ArrowRight",
+  toggleLyric: "Ctrl+Alt+L",
 };
 
 // 按键名映射（显示用）
@@ -20845,6 +21115,33 @@ if (window.__TAURI__?.event) {
         break;
       case "next":
         next();
+        break;
+      case "volumeUp":
+      case "volumeDown": {
+        const delta = action === "volumeUp" ? 5 : -5;
+        const nextVal = Math.min(
+          100,
+          Math.max(0, (Number($volume.value) || 0) + delta),
+        );
+        $volume.value = String(nextVal);
+        $volume.dispatchEvent(new Event("input", { bubbles: true }));
+        break;
+      }
+      case "mute":
+        document.getElementById("mute").click();
+        break;
+      case "seekBackward":
+      case "seekForward": {
+        const dur = (nativeDuration || audio.duration || 0) * 1000;
+        if (!dur) break;
+        const delta = action === "seekForward" ? 10000 : -10000;
+        seekToMs(
+          Math.min(dur - 500, Math.max(0, getPlayerPositionMs() + delta)),
+        );
+        break;
+      }
+      case "toggleLyric":
+        $lyricToggle?.click();
         break;
     }
   });
