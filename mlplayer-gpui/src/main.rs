@@ -1,37 +1,88 @@
-use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    label::Label,
-};
+mod app;
+mod audio;
+mod bilibili;
+mod data;
+mod float_lyric;
+mod hotkeys;
+mod lyrics;
+mod media;
+mod mp4_audio;
+mod net;
+mod netease;
+mod qishui;
+mod tray;
+mod video;
+mod win_icon;
+
+use std::borrow::Cow;
+
 use gpui_kit::*;
 
-struct Hello;
+actions!(mlplayer, [Quit]);
 
-impl Render for Hello {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .items_center()
-            .justify_center()
-            .gap_3()
-            .bg(rgb(0x111116))
-            .child(Label::new("ML Player GPUI"))
-            .child(
-                Button::new("hello")
-                    .primary()
-                    .label("构建成功")
-                    .on_click(|_, _, _| println!("ok")),
-            )
+struct Assets;
+
+impl AssetSource for Assets {
+    fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
+        if path == "icon.png" {
+            return Ok(Some(Cow::Borrowed(
+                &include_bytes!("../assets/icon.png")[..],
+            )));
+        }
+        // 先走 GPUI Kit 内置的 Lucide 图标资源（icons/*.svg），
+        // 再回退到文件系统（assets 目录、用户封面等）。
+        if let Ok(Some(bytes)) = gpui_kit::assets::AllAssets.load(path) {
+            return Ok(Some(bytes));
+        }
+        let bytes = std::fs::read(path).ok();
+        Ok(bytes.map(Cow::Owned))
+    }
+
+    fn list(&self, path: &str) -> anyhow::Result<Vec<SharedString>> {
+        gpui_kit::assets::AllAssets.list(path)
     }
 }
 
 fn main() {
-    application()
-        .with_assets(assets::Assets)
-        .run(|cx| {
-            init(cx);
-            open_window(WindowOptions::default(), cx, |_, cx| cx.new(|_| Hello))
-                .expect("failed to open window");
-        });
+    application().with_assets(Assets).run(|cx| {
+        gpui_kit::init(cx);
+        gpui_kit::component::Theme::change(gpui_kit::component::ThemeMode::Dark, None, cx);
+        cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+        cx.on_action(|_: &Quit, cx| cx.quit());
+        open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                    point(px(80.0), px(80.0)),
+                    size(px(1180.0), px(780.0)),
+                ))),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("ML Player · GPUI Lite".into()),
+                    appears_transparent: true,
+                    ..Default::default()
+                }),
+                window_min_size: Some(size(px(980.0), px(640.0))),
+                ..Default::default()
+            },
+            cx,
+            |window, cx| cx.new(|cx| app::AppView::new(window, cx)),
+        )
+        .expect("无法打开 ML Player 窗口");
+        // 悬浮歌词独立窗口（默认隐藏，由设置决定是否显示）
+        float_lyric::init(cx);
+        win_icon::apply();
+        if let Some(hwnd) = win_icon::find_window() {
+            media::init(hwnd);
+            tray::set_main_hwnd(hwnd);
+        }
+        // 启动系统托盘：leak 让其生命周期跟随进程；Drop 里会 PostMessage(WM_QUIT) 清理线程
+        match tray::create_tray("ML Player GPUI") {
+            Ok(handle) => {
+                std::mem::forget(handle);
+            }
+            Err(e) => {
+                eprintln!("[tray] 创建失败：{}", e);
+            }
+        }
+    });
 }
+

@@ -1,12 +1,11 @@
 use std::collections::hash_map::DefaultHasher;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use lofty::file::{AudioFile, TaggedFileExt};
-use lofty::tag::Accessor;
+use lofty::{Accessor, AudioFile, ItemKey, TaggedFileExt};
 use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
@@ -26,13 +25,19 @@ pub struct Song {
     pub cover: Option<String>,
     pub lyric: String,
     pub added_at: i64,
+    /// local / netease / qishui / bilibili
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub remote_id: String,
+    #[serde(default)]
+    pub remote_pic: String,
+    /// 在线歌曲解析并缓存到本地后的音频路径
+    #[serde(default)]
+    pub local: Option<String>,
 }
 
 impl Song {
-    pub fn key(&self) -> &str {
-        &self.path
-    }
-
     pub fn duration_text(&self) -> String {
         format_time(self.duration)
     }
@@ -52,6 +57,27 @@ pub struct RecentPlay {
     pub at: i64,
 }
 
+fn default_auto_scroll() -> bool {
+    true
+}
+
+fn default_eq() -> Vec<f32> {
+    vec![0.0; 10]
+}
+
+fn default_float_font() -> f32 {
+    34.0
+}
+
+fn default_bg_mask() -> f32 {
+    0.35
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// 音乐墙布局：0 马赛克封面墙 / 1 海报墙 / 2 胶片墙
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
     pub library_folder: String,
@@ -59,6 +85,61 @@ pub struct Settings {
     pub accent: usize,
     pub repeat_all: bool,
     pub search_history: Vec<String>,
+    #[serde(default)]
+    pub play_mode: u8,
+    #[serde(default)]
+    pub rate_index: usize,
+    #[serde(default)]
+    pub lyric_offset: f64,
+    #[serde(default = "default_auto_scroll")]
+    pub lyric_auto_scroll: bool,
+    #[serde(default)]
+    pub ne_cookie: String,
+    #[serde(default)]
+    pub ne_user_id: String,
+    #[serde(default)]
+    pub ne_nickname: String,
+    #[serde(default = "default_eq")]
+    pub eq: Vec<f32>,
+    #[serde(default)]
+    pub download_dir: String,
+    #[serde(default)]
+    pub download_write_lrc: bool,
+    // --- 外观：背景图与模糊/遮罩/灰度 ---
+    /// 用户选择的原始背景图
+    #[serde(default)]
+    pub bg_source: String,
+    /// 已预处理（模糊/灰度）后的背景图路径
+    #[serde(default)]
+    pub bg_image: String,
+    #[serde(default)]
+    pub bg_blur: f32,
+    #[serde(default = "default_bg_mask")]
+    pub bg_mask: f32,
+    #[serde(default)]
+    pub bg_gray: f32,
+    // --- 音乐墙 ---
+    #[serde(default)]
+    pub wall_style: u8,
+    #[serde(default)]
+    pub wall_bg: String,
+    // --- 播放行为 ---
+    /// 记忆播放：记住每首歌的进度，下次从上次位置继续
+    #[serde(default)]
+    pub resume_play: bool,
+    /// 切歌 / 暂停 / 继续时淡入淡出
+    #[serde(default = "default_true")]
+    pub fade: bool,
+    // --- 悬浮歌词 ---
+    #[serde(default)]
+    pub float_lyric: bool,
+    #[serde(default)]
+    pub float_locked: bool,
+    #[serde(default = "default_float_font")]
+    pub float_font: f32,
+    /// 全局热键：action -> 按键描述，例如 "ctrl+alt+space"
+    #[serde(default)]
+    pub hotkeys: BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -69,6 +150,29 @@ impl Default for Settings {
             accent: 0,
             repeat_all: true,
             search_history: Vec::new(),
+            play_mode: 0,
+            rate_index: 0,
+            lyric_offset: 0.0,
+            lyric_auto_scroll: true,
+            ne_cookie: String::new(),
+            ne_user_id: String::new(),
+            ne_nickname: String::new(),
+            eq: vec![0.0; 10],
+            download_dir: String::new(),
+            download_write_lrc: false,
+            bg_image: String::new(),
+            bg_source: String::new(),
+            bg_blur: 0.0,
+            bg_mask: 0.35,
+            bg_gray: 0.0,
+            wall_style: 0,
+            wall_bg: String::new(),
+            resume_play: false,
+            fade: true,
+            float_lyric: false,
+            float_locked: false,
+            float_font: 34.0,
+            hotkeys: BTreeMap::new(),
         }
     }
 }
@@ -80,6 +184,9 @@ pub struct AppData {
     pub liked: BTreeSet<String>,
     pub recent: Vec<RecentPlay>,
     pub settings: Settings,
+    /// 每首歌上次播放到的秒数（记忆播放）
+    #[serde(default)]
+    pub progress: BTreeMap<String, f64>,
 }
 
 impl Default for AppData {
@@ -90,6 +197,7 @@ impl Default for AppData {
             liked: BTreeSet::new(),
             recent: Vec::new(),
             settings: Settings::default(),
+            progress: BTreeMap::new(),
         }
     }
 }
@@ -119,18 +227,12 @@ impl AppData {
         self.songs.iter().find(|song| song.path == key)
     }
 
-    pub fn song_mut(&mut self, key: &str) -> Option<&mut Song> {
-        self.songs.iter_mut().find(|song| song.path == key)
-    }
-
     pub fn playlist(&self, id: &str) -> Option<&Playlist> {
         self.playlists.iter().find(|playlist| playlist.id == id)
     }
 
     pub fn playlist_mut(&mut self, id: &str) -> Option<&mut Playlist> {
-        self.playlists
-            .iter_mut()
-            .find(|playlist| playlist.id == id)
+        self.playlists.iter_mut().find(|playlist| playlist.id == id)
     }
 
     pub fn liked_songs(&self) -> Vec<&Song> {
@@ -152,7 +254,13 @@ impl AppData {
     pub fn push_recent(&mut self, key: &str) {
         let now = now_secs();
         self.recent.retain(|row| row.path != key);
-        self.recent.insert(0, RecentPlay { path: key.to_string(), at: now });
+        self.recent.insert(
+            0,
+            RecentPlay {
+                path: key.to_string(),
+                at: now,
+            },
+        );
         if self.recent.len() > 200 {
             self.recent.truncate(200);
         }
@@ -222,7 +330,7 @@ impl AppData {
     pub fn search_songs(&self, query: &str) -> Vec<&Song> {
         let q = query.trim().to_lowercase();
         if q.is_empty() {
-            return self.songs.iter().collect();
+            return Vec::new();
         }
         self.songs
             .iter()
@@ -237,7 +345,7 @@ impl AppData {
     pub fn search_playlists(&self, query: &str) -> Vec<&Playlist> {
         let q = query.trim().to_lowercase();
         if q.is_empty() {
-            return self.playlists.iter().collect();
+            return Vec::new();
         }
         self.playlists
             .iter()
@@ -288,6 +396,26 @@ impl AppData {
         self.settings.search_history.insert(0, clean.to_string());
         self.settings.search_history.truncate(10);
     }
+
+    /// 记录播放进度：开头 5 秒内、结尾 5 秒内不记录，避免「秒回结尾」。
+    pub fn remember_position(&mut self, key: &str, position: f64, total: f64) {
+        if key.is_empty() {
+            return;
+        }
+        if position < 5.0 || (total > 0.0 && position > total - 5.0) {
+            self.progress.remove(key);
+            return;
+        }
+        self.progress.insert(key.to_string(), position);
+    }
+
+    pub fn resume_position(&self, key: &str) -> f64 {
+        self.progress.get(key).copied().unwrap_or(0.0)
+    }
+
+    pub fn forget_position(&mut self, key: &str) {
+        self.progress.remove(key);
+    }
 }
 
 pub fn scan_library(folder: &str) -> anyhow::Result<Vec<Song>> {
@@ -295,12 +423,29 @@ pub fn scan_library(folder: &str) -> anyhow::Result<Vec<Song>> {
     if !root.is_dir() {
         anyhow::bail!("文件夹不存在：{folder}");
     }
+    let rules = IgnoreRules::load(root);
     let mut songs = Vec::new();
-    for entry in WalkDir::new(root)
+    let walker = WalkDir::new(root)
         .follow_links(true)
         .into_iter()
-        .filter_map(Result::ok)
-    {
+        .filter_entry(|entry| {
+            if entry.depth() == 0 {
+                return true;
+            }
+            let name = entry.file_name().to_string_lossy();
+            // 隐藏文件 / 隐藏目录一律跳过
+            if name.starts_with('.') {
+                return false;
+            }
+            let rel = entry
+                .path()
+                .strip_prefix(root)
+                .unwrap_or(entry.path())
+                .to_string_lossy()
+                .replace('\\', "/");
+            !rules.matches(&rel, &name)
+        });
+    for entry in walker.filter_map(Result::ok) {
         if !entry.file_type().is_file() {
             continue;
         }
@@ -326,38 +471,138 @@ pub fn scan_library(folder: &str) -> anyhow::Result<Vec<Song>> {
     Ok(songs)
 }
 
+/// `.mlboxignore`（兼容历史命名 `.foliaignore`）忽略规则：每行一个通配符模式。
+pub struct IgnoreRules {
+    patterns: Vec<String>,
+}
+
+impl IgnoreRules {
+    fn load(root: &Path) -> Self {
+        let mut patterns = Vec::new();
+        for name in [".mlboxignore", ".foliaignore"] {
+            let path = root.join(name);
+            let Ok(text) = fs::read_to_string(&path) else {
+                continue;
+            };
+            for line in text.lines() {
+                let line = line.trim();
+                if line.is_empty() || line.starts_with('#') || line.starts_with('!') {
+                    continue;
+                }
+                patterns.push(line.trim_end_matches('/').replace('\\', "/"));
+            }
+        }
+        Self { patterns }
+    }
+
+    /// 相对路径或文件名任一命中即忽略。
+    fn matches(&self, rel: &str, name: &str) -> bool {
+        self.patterns
+            .iter()
+            .any(|pattern| glob_match(pattern, rel) || glob_match(pattern, name))
+    }
+}
+
+/// 极简 glob：支持 `*`（任意长度）与 `?`（单字符），大小写不敏感。
+fn glob_match(pattern: &str, text: &str) -> bool {
+    let pattern = pattern.to_lowercase();
+    let text = text.to_lowercase();
+    let p: Vec<char> = pattern.chars().collect();
+    let t: Vec<char> = text.chars().collect();
+    let (mut pi, mut ti) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    while ti < t.len() {
+        if pi < p.len() && (p[pi] == '?' || p[pi] == t[ti]) {
+            pi += 1;
+            ti += 1;
+        } else if pi < p.len() && p[pi] == '*' {
+            star = Some((pi, ti));
+            pi += 1;
+        } else if let Some((sp, st)) = star {
+            pi = sp + 1;
+            ti = st + 1;
+            star = Some((sp, st + 1));
+        } else {
+            return false;
+        }
+    }
+    while pi < p.len() && p[pi] == '*' {
+        pi += 1;
+    }
+    pi == p.len()
+}
+
 fn read_song(path: &Path) -> Option<Song> {
     let stem = path
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("未知歌曲")
         .to_string();
-    let mut title = stem.clone();
-    let mut artist = "本地音乐".to_string();
+    let mut title = String::new();
+    let mut artist = String::new();
     let mut album = String::new();
     let mut duration = 0.0;
     let mut embedded_cover = None;
+    let mut embedded_lyric = String::new();
     let mut tagged = lofty::read_from_path(path).ok();
 
     if let Some(file) = tagged.as_mut() {
         duration = file.properties().duration().as_secs_f64();
-        if let Some(tag) = file.primary_tag().or_else(|| file.first_tag()) {
-            if let Some(value) = tag.title().filter(|value| !value.trim().is_empty()) {
-                title = value.to_string();
+        // 合并所有标签（ID3v1 / ID3v2 / Vorbis / MP4），字段缺失时互相补全。
+        for tag in file.tags() {
+            if title.trim().is_empty() {
+                if let Some(value) = tag.title().filter(|value| !value.trim().is_empty()) {
+                    title = value.trim().to_string();
+                }
             }
-            if let Some(value) = tag.artist().filter(|value| !value.trim().is_empty()) {
-                artist = value.to_string();
+            if artist.trim().is_empty() {
+                if let Some(value) = tag.artist().filter(|value| !value.trim().is_empty()) {
+                    artist = value.trim().to_string();
+                }
             }
-            if let Some(value) = tag.album() {
-                album = value.to_string();
+            if album.trim().is_empty() {
+                if let Some(value) = tag.album().filter(|value| !value.trim().is_empty()) {
+                    album = value.trim().to_string();
+                }
             }
-            if let Some(picture) = tag.pictures().first() {
-                embedded_cover = Some((
-                    picture.data().to_vec(),
-                    picture.mime_type().map(|mime| mime.as_str().to_string()),
-                ));
+            if embedded_cover.is_none() {
+                if let Some(picture) = tag.pictures().first() {
+                    embedded_cover = Some((
+                        picture.data().to_vec(),
+                        picture.mime_type().map(|mime| mime.as_str().to_string()),
+                    ));
+                }
+            }
+            if embedded_lyric.trim().is_empty() {
+                if let Some(value) = tag.get_string(&ItemKey::Lyrics) {
+                    if !value.trim().is_empty() {
+                        embedded_lyric = value.to_string();
+                    }
+                }
             }
         }
+        if artist.trim().is_empty() {
+            for tag in file.tags() {
+                if let Some(value) = tag.get_string(&ItemKey::AlbumArtist) {
+                    if !value.trim().is_empty() {
+                        artist = value.trim().to_string();
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // 标签缺失时从文件名兜底，例如「歌手 - 歌名」「01. 歌名」。
+    let (stem_title, stem_artist) = parse_file_stem(&stem);
+    if title.trim().is_empty() {
+        title = stem_title;
+    }
+    if artist.trim().is_empty() {
+        artist = stem_artist;
+    }
+    if artist.trim().is_empty() {
+        artist = "未知歌手".to_string();
     }
 
     let parent = path.parent().unwrap_or(Path::new("."));
@@ -370,7 +615,7 @@ fn read_song(path: &Path) -> Option<Song> {
         }
     }
 
-    let lyric = find_lyric(parent, &stem).unwrap_or_default();
+    let lyric = find_lyric(parent, &stem).unwrap_or(embedded_lyric);
     let added_at = fs::metadata(path)
         .and_then(|meta| meta.modified())
         .ok()
@@ -387,7 +632,36 @@ fn read_song(path: &Path) -> Option<Song> {
         cover,
         lyric,
         added_at,
+        source: "local".to_string(),
+        remote_id: String::new(),
+        remote_pic: String::new(),
+        local: None,
     })
+}
+
+/// 从文件名推断「歌名 / 歌手」，去掉常见音轨编号前缀。
+fn parse_file_stem(stem: &str) -> (String, String) {
+    let stem = stem.trim();
+    let (artist, mut title) = match stem.split_once(" - ") {
+        Some((left, right)) => {
+            let left = left.trim();
+            if left.chars().all(|c| c.is_ascii_digit()) {
+                (String::new(), right.trim().to_string())
+            } else {
+                (left.to_string(), right.trim().to_string())
+            }
+        }
+        None => (String::new(), stem.to_string()),
+    };
+    let stripped = title
+        .trim_start_matches(|c: char| c.is_ascii_digit())
+        .trim_start_matches(['.', '-', '_', ' ', ']', ')'])
+        .trim()
+        .to_string();
+    if !stripped.is_empty() {
+        title = stripped;
+    }
+    (title, artist)
 }
 
 fn find_sidecar_image(parent: &Path, stem: &str) -> Option<PathBuf> {
@@ -409,8 +683,37 @@ fn find_lyric(parent: &Path, stem: &str) -> Option<String> {
         if !path.is_file() {
             return None;
         }
-        fs::read_to_string(path).ok().filter(|text| !text.trim().is_empty())
+        read_lyric_file(&path).filter(|text| !text.trim().is_empty())
     })
+}
+
+fn read_lyric_file(path: &Path) -> Option<String> {
+    let bytes = fs::read(path).ok()?;
+    let text = if bytes.starts_with(&[0xFF, 0xFE]) {
+        decode_utf16(&bytes[2..], true)
+    } else if bytes.starts_with(&[0xFE, 0xFF]) {
+        decode_utf16(&bytes[2..], false)
+    } else if let Ok(text) = String::from_utf8(bytes.clone()) {
+        text
+    } else {
+        let (text, _, _) = encoding_rs::GBK.decode(&bytes);
+        text.to_string()
+    };
+    Some(text.trim_start_matches('\u{feff}').to_string())
+}
+
+fn decode_utf16(bytes: &[u8], little_endian: bool) -> String {
+    let units = bytes
+        .chunks_exact(2)
+        .map(|pair| {
+            if little_endian {
+                u16::from_le_bytes([pair[0], pair[1]])
+            } else {
+                u16::from_be_bytes([pair[0], pair[1]])
+            }
+        })
+        .collect::<Vec<_>>();
+    String::from_utf16_lossy(&units)
 }
 
 fn write_cover_cache(audio_path: &Path, data: &[u8], mime: Option<&str>) -> Option<String> {
@@ -440,8 +743,58 @@ pub fn state_path() -> PathBuf {
     base.join("MLPlayerGPUI").join("state.json")
 }
 
-pub fn now_secs() -> i64 {
-    SystemTime::now()
+pub fn covers_dir() -> PathBuf {
+    state_path()
+        .parent()
+        .map(|parent| parent.join("covers"))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+/// 背景图预处理：按模糊 / 灰度参数生成一张可直接铺满窗口的缓存图。
+/// `blur` 与 `gray` 都是 0..1 的归一化强度。
+pub fn prepare_background(source: &Path, blur: f32, gray: f32) -> Option<PathBuf> {
+    let original = image::open(source).ok()?;
+    // 先限制宽度，避免 4K 大图反复模糊时卡顿
+    let mut image = if original.width() > 2560 {
+        original.resize(2560, u32::MAX, image::imageops::FilterType::Triangle)
+    } else {
+        original
+    };
+
+    let gray = gray.clamp(0.0, 1.0);
+    if gray > 0.01 {
+        let mut rgba = image.to_rgba8();
+        for pixel in rgba.pixels_mut() {
+            let [r, g, b, a] = pixel.0;
+            let luma = (0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32) as u8;
+            pixel.0 = [
+                lerp_u8(r, luma, gray),
+                lerp_u8(g, luma, gray),
+                lerp_u8(b, luma, gray),
+                a,
+            ];
+        }
+        image = image::DynamicImage::ImageRgba8(rgba);
+    }
+
+    let blur = blur.clamp(0.0, 1.0);
+    if blur > 0.01 {
+        let radius = blur * 26.0;
+        let blurred = image::imageops::blur(&image.to_rgba8(), radius);
+        image = image::DynamicImage::ImageRgba8(blurred);
+    }
+
+    let target = covers_dir().join("background.png");
+    fs::create_dir_all(covers_dir()).ok()?;
+    image.save(&target).ok()?;
+    Some(target)
+}
+
+fn lerp_u8(from: u8, to: u8, t: f32) -> u8 {
+    (from as f32 + (to as f32 - from as f32) * t).clamp(0.0, 255.0) as u8
+}
+
+pub fn now_secs() -> i64 {    SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_secs() as i64)
         .unwrap_or(0)
